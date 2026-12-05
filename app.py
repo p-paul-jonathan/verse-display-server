@@ -1,5 +1,7 @@
+
 from flask import Flask, render_template, request
-import json, os
+import json
+import os
 
 app = Flask(__name__)
 
@@ -8,16 +10,20 @@ CACHE_PATH = os.path.join(app.root_path, "tmp", "verse_cache.json")
 
 os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
 
+
 # ---------- Helpers ----------
+
 def load_books():
     """Load 66 Bible books from JSON."""
     with open(BOOKS_PATH, "r", encoding="utf-8") as f:
         return json.load(f)
 
+
 def save_selection(selection):
     """Save current verse selection to cache."""
     with open(CACHE_PATH, "w", encoding="utf-8") as f:
         json.dump(selection, f, ensure_ascii=False, indent=2)
+
 
 def load_selection():
     """Load current verse selection from cache file."""
@@ -33,13 +39,97 @@ def load_selection():
     except (json.JSONDecodeError, OSError):
         return {}
 
+
 def clear_selection():
     """Delete the cache file if it exists."""
     if os.path.exists(CACHE_PATH):
         os.remove(CACHE_PATH)
 
 
+def calculate_verse_array(selected_verses):
+    def expand_chunk(chunk):
+        parts = chunk.strip().split("-")
+
+        if len(parts) == 1:
+            return [int(parts[0])]
+
+        start, end = map(int, parts)
+
+        if start > end:
+            raise ValueError(f"Invalid verse range: {chunk}")
+
+        return list(range(start, end + 1))
+
+    return [
+        verse
+        for chunk in selected_verses.split(",")
+        for verse in expand_chunk(chunk)
+    ]
+
+
+# ---------- Actions ----------
+
+def submit_selection(books):
+    """Create and save a new verse selection."""
+    selected_book_en = request.form.get("book")
+    selected_book_hi = next(
+        (b["hindi"] for b in books if b["english"] == selected_book_en),
+        None
+    )
+    selected_chapter = request.form.get("chapter")
+    selected_verses = request.form.get("verses")
+
+    verse_array = calculate_verse_array(selected_verses)
+
+    selection = {
+        "book_en": selected_book_en,
+        "book_hi": selected_book_hi,
+        "chapter": selected_chapter,
+        "verses": selected_verses,
+        "verse_array": verse_array,
+        "verse_array_index": 0
+    }
+
+    save_selection(selection)
+
+    return selection, (
+        f"✅ Saved: {selected_book_en} | "
+        f"{selected_book_hi} {selected_chapter}:{selected_verses}"
+    )
+
+
+def previous_verse(selection):
+    """Move to the previous verse."""
+    if not selection or not selection.get("verse_array"):
+        return selection
+
+    selection["verse_array_index"] = max(
+        0,
+        selection.get("verse_array_index", 0) - 1
+    )
+
+    save_selection(selection)
+    return selection
+
+
+def next_verse(selection):
+    """Move to the next verse."""
+    if not selection or not selection.get("verse_array"):
+        return selection
+
+    last_index = len(selection["verse_array"]) - 1
+
+    selection["verse_array_index"] = min(
+        last_index,
+        selection.get("verse_array_index", 0) + 1
+    )
+
+    save_selection(selection)
+    return selection
+
+
 # ---------- Routes ----------
+
 @app.route("/", methods=["GET", "POST"])
 def index():
     books = load_books()
@@ -49,36 +139,36 @@ def index():
     if request.method == "POST":
         action = request.form.get("action")
 
-        if action == "clear":
-            clear_selection()
-            selection = None
-            message = "🧹 Cleared current selection."
+        actions = {
+            "submit": lambda: submit_selection(books),
+            "clear": lambda: (clear_selection() or None, "🧹 Cleared current selection."),
+            "prev_verse": lambda: (previous_verse(selection), None),
+            "next_verse": lambda: (next_verse(selection), None)
+        }
 
-        elif action == "submit":
-            selected_book_en = request.form.get("book")
-            selected_book_hi = next(
-                (b["hindi"] for b in books if b["english"] == selected_book_en),
-                None
-            )
-            selected_chapter = request.form.get("chapter")
-            selected_verses = request.form.get("verses")
+        if action in actions:
+            try:
+                selection, message = actions[action]()
+            except ValueError as e:
+                message = f"⚠️ {str(e)}"
 
-            selection = {
-                "book_en": selected_book_en,
-                "book_hi": selected_book_hi,
-                "chapter": selected_chapter,
-                "verses": selected_verses,
-            }
-            save_selection(selection)
-            message = f"✅ Saved: {selected_book_en} | {selected_book_hi} {selected_chapter}:{selected_verses}"
-
-    return render_template("index.html", books=books, selection=selection, message=message)
+    return render_template(
+        "index.html",
+        books=books,
+        selection=selection,
+        message=message
+    )
 
 
 @app.route("/display")
 def display():
     selection = load_selection()
     return render_template("display.html", selection=selection)
+
+@app.route("/expanded")
+def expanded():
+    selection = load_selection()
+    return render_template("expanded.html", selection=selection)
 
 
 if __name__ == "__main__":
