@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,7 +8,7 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = { darkMode: 'class' };
+    tailwind.config = {darkMode: 'class'};
 
     if (
       localStorage.theme === 'dark' ||
@@ -21,9 +22,11 @@
   </script>
 </head>
 
-<body class="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200 text-gray-900 dark:from-gray-900 dark:to-gray-800 dark:text-gray-100 transition-colors duration-500">
+<body
+  class="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200 text-gray-900 dark:from-gray-900 dark:to-gray-800 dark:text-gray-100 transition-colors duration-500">
 
-  <div class="w-full max-w-md sm:max-w-lg mx-4 bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-5 sm:p-8 transition-colors duration-500">
+  <div
+    class="w-full max-w-md sm:max-w-lg mx-4 bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-5 sm:p-8 transition-colors duration-500">
 
     <h2 class="text-2xl sm:text-3xl font-bold text-center mb-6 sm:mb-8">
       📖 Verse Display Server
@@ -35,37 +38,37 @@
       <div>
         <label for="book-picker" class="block text-sm font-semibold mb-2">Book</label>
         <div class="relative" data-picker>
-          <input id="book-picker" type="text" role="combobox" aria-autocomplete="list"
-            aria-expanded="false" aria-haspopup="listbox" aria-controls="book-options"
-            autocomplete="off" spellcheck="false" placeholder="Choose or search a book"
+          <input id="book-picker" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
+            aria-haspopup="listbox" aria-controls="book-options" autocomplete="off" spellcheck="false"
+            placeholder="Choose or search a book"
             value="{% if selection and selection.book_en %}{{ selection.book_en }} | {{ selection.book_hi }}{% endif %}"
             class="w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
                    px-3 py-2 pr-10 shadow-md
                    focus:ring-2 focus:ring-purple-500 focus:border-purple-500
                    text-gray-800 dark:text-gray-100 dark:bg-gray-800
                    placeholder:text-gray-500 dark:placeholder:text-gray-400" />
-          <input type="hidden" id="book" name="book"
-            value="{% if selection %}{{ selection.book_en }}{% endif %}" />
-          <svg class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500 dark:text-gray-300"
+          <input type="hidden" id="book" name="book" value="{% if selection %}{{ selection.book_en }}{% endif %}" />
+          <svg
+            class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500 dark:text-gray-300"
             viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+            <path fill-rule="evenodd"
+              d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z"
+              clip-rule="evenodd" />
           </svg>
-          <ul id="book-options" role="listbox" aria-label="Books"
-            class="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto
+          <ul id="book-options" role="listbox" aria-label="Books" class="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto
                    rounded-xl border border-gray-300 dark:border-gray-600
-                   bg-white dark:bg-gray-800 py-1 text-gray-800 dark:text-gray-100 shadow-xl"
-            hidden>
-            <li id="book-option-empty" role="option" aria-selected="false" data-value="" data-label=""
-              tabindex="-1" class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
+                   bg-white dark:bg-gray-800 py-1 text-gray-800 dark:text-gray-100 shadow-xl" hidden>
+            <li id="book-option-empty" role="option" aria-selected="false" data-value="" data-label="" tabindex="-1"
+              class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
               -- Choose a Book --
             </li>
-          {% for book in books %}
-            <li id="book-option-{{ loop.index }}" role="option" aria-selected="false"
-              data-value="{{ book.english }}" data-label="{{ book.english }} | {{ book.hindi }}"
-              tabindex="-1" class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
+            {% for book in books %}
+            <li id="book-option-{{ loop.index }}" role="option" aria-selected="false" data-value="{{ book.english }}"
+              data-label="{{ book.english }} | {{ book.hindi }}" tabindex="-1"
+              class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
               {{ book.english }} | {{ book.hindi }}
             </li>
-          {% endfor %}
+            {% endfor %}
             <li data-no-results role="option" aria-disabled="true"
               class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400" hidden>
               No matching books found.
@@ -78,38 +81,37 @@
       <div>
         <label for="chapter-picker" class="block text-sm font-semibold mb-2">Chapter</label>
         <div class="relative" data-picker>
-          <input id="chapter-picker" type="text" inputmode="numeric" role="combobox"
-            aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox"
-            aria-controls="chapter-options" autocomplete="off" spellcheck="false"
-            placeholder="Choose or search a chapter"
-            value="{% if selection and selection.chapter %}{{ selection.chapter }}{% endif %}"
-            class="w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
+          <input id="chapter-picker" type="text" inputmode="numeric" role="combobox" aria-autocomplete="list"
+            aria-expanded="false" aria-haspopup="listbox" aria-controls="chapter-options" autocomplete="off"
+            spellcheck="false" placeholder="Choose or search a chapter"
+            value="{% if selection and selection.chapter %}{{ selection.chapter }}{% endif %}" class="w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
                    px-3 py-2 pr-10 shadow-md
                    focus:ring-2 focus:ring-purple-500 focus:border-purple-500
                    text-gray-800 dark:text-gray-100 dark:bg-gray-800
                    placeholder:text-gray-500 dark:placeholder:text-gray-400" />
           <input type="hidden" id="chapter" name="chapter"
             value="{% if selection %}{{ selection.chapter }}{% endif %}" />
-          <svg class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500 dark:text-gray-300"
+          <svg
+            class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500 dark:text-gray-300"
             viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+            <path fill-rule="evenodd"
+              d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z"
+              clip-rule="evenodd" />
           </svg>
-          <ul id="chapter-options" role="listbox" aria-label="Chapters"
-            class="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto
+          <ul id="chapter-options" role="listbox" aria-label="Chapters" class="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto
                    rounded-xl border border-gray-300 dark:border-gray-600
-                   bg-white dark:bg-gray-800 py-1 text-gray-800 dark:text-gray-100 shadow-xl"
-            hidden>
-            <li id="chapter-option-empty" role="option" aria-selected="false" data-value="" data-label=""
-              tabindex="-1" class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
+                   bg-white dark:bg-gray-800 py-1 text-gray-800 dark:text-gray-100 shadow-xl" hidden>
+            <li id="chapter-option-empty" role="option" aria-selected="false" data-value="" data-label="" tabindex="-1"
+              class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
               -- Choose Chapter --
             </li>
-          {% for i in range(1, 151) %}
-            <li id="chapter-option-{{ i }}" role="option" aria-selected="false"
-              data-value="{{ i }}" data-label="{{ i }}"
-              tabindex="-1" class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
+            {% for i in range(1, 151) %}
+            <li id="chapter-option-{{ i }}" role="option" aria-selected="false" data-value="{{ i }}"
+              data-label="{{ i }}" tabindex="-1"
+              class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
               {{ i }}
             </li>
-          {% endfor %}
+            {% endfor %}
             <li data-no-results role="option" aria-disabled="true"
               class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400" hidden>
               No matching chapters found.
@@ -125,19 +127,9 @@
       <!-- Verses -->
       <div>
         <label for="verses" class="block text-sm font-semibold mb-2">Verse(s)</label>
-        <input
-          type="text"
-          id="verses"
-          name="verses"
-          inputmode="numeric"
-          pattern="[0-9,\-\s]*"
-          placeholder="e.g. 1, 2-5, 10"
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="off"
-          spellcheck="false"
-          value="{% if selection %}{{ selection.verses }}{% endif %}"
-          class="w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
+        <input type="text" id="verses" name="verses" inputmode="numeric" pattern="[0-9,\-\s]*"
+          placeholder="e.g. 1, 2-5, 10" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+          value="{% if selection %}{{ selection.verses }}{% endif %}" class="w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
                  px-3 py-2 shadow-md
                  focus:ring-2 focus:ring-purple-500 focus:border-purple-500
                  text-gray-800 dark:text-gray-100 dark:bg-gray-800" />
@@ -145,22 +137,13 @@
 
       <!-- Actions -->
       <div class="pt-4 flex flex-col sm:flex-row gap-3 sm:justify-between">
-        <button
-          type="submit"
-          name="action"
-          value="submit"
-          class="w-full sm:w-auto px-6 py-3 bg-purple-600 hover:bg-purple-700
+        <button type="submit" name="action" value="submit" class="w-full sm:w-auto px-6 py-3 bg-purple-600 hover:bg-purple-700
                  text-white font-semibold rounded-xl shadow-md
                  transition-all duration-200 hover:scale-[1.02]">
           Save
         </button>
 
-        <button
-          type="submit"
-          name="action"
-          value="clear"
-          formnovalidate
-          class="w-full sm:w-auto px-6 py-3 border border-red-500
+        <button type="submit" name="action" value="clear" formnovalidate class="w-full sm:w-auto px-6 py-3 border border-red-500
                  text-red-600 dark:text-red-400
                  hover:bg-red-50 dark:hover:bg-red-900/20
                  font-semibold rounded-xl transition-all duration-200 hover:scale-[1.02]">
@@ -170,44 +153,91 @@
     </form>
 
     {% if selection %}
-      <div class="mt-6 sm:mt-8 p-3 sm:p-4 rounded-xl bg-purple-50 dark:bg-purple-900/30
+    <div class="mt-6 sm:mt-8 p-3 sm:p-4 rounded-xl bg-purple-50 dark:bg-purple-900/30
                   border-l-4 border-purple-500 text-center text-base sm:text-lg
                   font-medium shadow-sm">
-        ✅ Current:
-        <strong class="text-gray-900 dark:text-gray-100">
-          {{ selection.book_en }} | {{ selection.book_hi }}
-        </strong>
-        {{ selection.chapter }}:{{ selection.verses }}
-      </div>
+      ✅ Current:
+      <strong class="text-gray-900 dark:text-gray-100">
+        {{ selection.book_en }} | {{ selection.book_hi }}
+      </strong>
+      {{ selection.chapter }}:{{ selection.verses }}
+    </div>
 
-      <div class="mt-5 sm:mt-6 flex justify-center px-2">
-        <a href="/display" target="_blank"
-          class="inline-block w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4
+    <div class="mt-5 sm:mt-6 flex justify-center px-2">
+      <a href="/display" target="_blank" class="inline-block w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4
                  rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600
                  hover:from-blue-600 hover:to-purple-600
                  text-white text-base sm:text-lg font-bold text-center
                  shadow-[0_0_20px_rgba(147,51,234,0.4)]
                  hover:shadow-[0_0_30px_rgba(99,102,241,0.6)]
                  transition-all duration-300 hover:scale-105 active:scale-95">
-          📖 View Verse
-        </a>
-      </div>
+        📖 View Verse
+      </a>
+    </div>
     {% endif %}
 
     {% if message %}
-      <div class="mt-5 text-center text-green-600 dark:text-green-400 font-semibold">
-        {{ message }}
-      </div>
+    <div class="mt-5 text-center text-green-600 dark:text-green-400 font-semibold">
+      {{ message }}
+    </div>
     {% endif %}
   </div>
 
+
+  <div class="w-full max-w-md sm:max-w-lg mx-4 bg-white dark:bg-gray-900
+              rounded-2xl shadow-xl p-5 sm:p-8 transition-colors duration-500 mt-5">
+
+    <h3 class="text-xl sm:text-2xl font-bold text-center mb-6 sm:mb-8
+               text-gray-900 dark:text-white">
+      Expanded View Controls
+    </h3>
+
+    <form method="POST" class="space-y-5">
+
+      <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-4 items-center">
+
+        <!-- Previous Verse -->
+        <button type="submit" name="action" value="prev_verse" class="w-full px-5 py-3 bg-purple-600 hover:bg-purple-700
+                 text-white font-semibold rounded-xl shadow-md
+                 transition-all duration-200 hover:scale-[1.02]
+                 active:scale-95 flex items-center justify-center gap-2">
+          <span>&laquo;</span>
+          Previous
+        </button>
+
+        <!-- Current Verse -->
+        <div class="text-center px-4 py-3 rounded-xl
+                    bg-purple-50 dark:bg-gray-800
+                    border border-purple-100 dark:border-gray-700
+                    sm:min-w-[130px]">
+          <p class="text-xs uppercase tracking-wider font-semibold
+                    text-purple-600 dark:text-purple-400 mb-1">
+            Current Verse
+          </p>
+          <p class="text-xl font-bold text-gray-900 dark:text-white">
+            {{ selection.verse_array[selection.verse_array_index] if selection else "—" }}
+          </p>
+        </div>
+
+        <!-- Next Verse -->
+        <button type="submit" name="action" value="next_verse" class="w-full px-5 py-3 bg-purple-600 hover:bg-purple-700
+                 text-white font-semibold rounded-xl shadow-md
+                 transition-all duration-200 hover:scale-[1.02]
+                 active:scale-95 flex items-center justify-center gap-2">
+          Next
+          <span>&raquo;</span>
+        </button>
+
+      </div>
+
+    </form>
+  </div>
+
   <!-- Theme Toggle -->
-  <button id="theme-toggle"
-    class="fixed bottom-4 right-4 sm:bottom-6 sm:left-6 sm:right-auto
+  <button id="theme-toggle" class="fixed bottom-4 right-4 sm:bottom-6 sm:left-6 sm:right-auto
            p-3 rounded-full bg-gray-200 dark:bg-gray-700
            text-gray-800 dark:text-gray-100 text-3xl
-           shadow-lg hover:scale-110 transition-all duration-200"
-    title="Toggle Dark Mode">
+           shadow-lg hover:scale-110 transition-all duration-200" title="Toggle Dark Mode">
     🌙
   </button>
 
@@ -239,7 +269,7 @@
         });
         if (activeOption) {
           input.setAttribute('aria-activedescendant', activeOption.id);
-          activeOption.scrollIntoView({ block: 'nearest' });
+          activeOption.scrollIntoView({block: 'nearest'});
         } else {
           input.removeAttribute('aria-activedescendant');
         }
@@ -367,4 +397,5 @@
   </script>
 
 </body>
+
 </html>
