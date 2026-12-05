@@ -2,11 +2,19 @@
 from flask import Flask, render_template, request
 import json
 import os
+import sqlite3
 
 app = Flask(__name__)
 
 BOOKS_PATH = os.path.join(app.root_path, "books.json")
 CACHE_PATH = os.path.join(app.root_path, "tmp", "verse_cache.json")
+
+BIBLES_DIR = os.path.join(app.root_path, "bibles")
+
+BIBLE_DATABASES = {
+    "en": os.path.join(BIBLES_DIR, "NASB.sqlite"),
+    "hi": os.path.join(BIBLES_DIR, "HIRV.sqlite"),
+}
 
 os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
 
@@ -66,6 +74,61 @@ def calculate_verse_array(selected_verses):
         for verse in expand_chunk(chunk)
     ]
 
+
+def get_verse_text(database, book_en, book_hi, chapter, verse):
+    """Fetch a verse from a Bible SQLite database."""
+
+    connection = sqlite3.connect(
+        f"file:{database}?mode=ro",
+        uri=True
+    )
+
+    try:
+        result = connection.execute(
+            """
+            SELECT v.text
+            FROM verse v
+            JOIN book b ON b.id = v.book_id
+            WHERE b.name IN (?, ?)
+              AND v.chapter = ?
+              AND v.verse = ?
+            LIMIT 1
+            """,
+            (book_en, book_hi, chapter, verse)
+        ).fetchone()
+
+        return result[0] if result else None
+
+    finally:
+        connection.close()
+
+
+def get_expanded_verse(selection):
+    """Fetch the current verse in both English and Hindi."""
+
+    verse = selection["verse_array"][selection["verse_array_index"]]
+
+    english = get_verse_text(
+        BIBLE_DATABASES["en"],
+        selection["book_en"],
+        selection["book_hi"],
+        selection["chapter"],
+        verse
+    )
+
+    hindi = get_verse_text(
+        BIBLE_DATABASES["hi"],
+        selection["book_en"],
+        selection["book_hi"],
+        selection["chapter"],
+        verse
+    )
+
+    return {
+        "english": english,
+        "hindi": hindi,
+        "reference": verse
+    }
 
 # ---------- Actions ----------
 
@@ -168,7 +231,18 @@ def display():
 @app.route("/expanded")
 def expanded():
     selection = load_selection()
-    return render_template("expanded.html", selection=selection)
+
+    expanded_verse = (
+        get_expanded_verse(selection)
+        if selection and selection.get("verse_array")
+        else None
+    )
+
+    return render_template(
+        "expanded.html",
+        selection=selection,
+        expanded_verse=expanded_verse
+    )
 
 
 if __name__ == "__main__":
