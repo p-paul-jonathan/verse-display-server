@@ -165,6 +165,11 @@ def display():
     selection = load_selection()
     return render_template("display.html", selection=selection)
 
+@app.route("/expanded")
+def expanded():
+    selection = load_selection()
+    return render_template("expanded.html", selection=selection)
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5050)
