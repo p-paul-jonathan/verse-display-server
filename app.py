@@ -1,4 +1,3 @@
-
 from flask import Flask, render_template, request
 import json
 import os
@@ -190,6 +189,32 @@ def next_verse(selection):
     save_selection(selection)
     return selection
 
+def select_verse(selection):
+    """Jump directly to a selected verse."""
+
+    if not selection or not selection.get("verse_array"):
+        raise ValueError("No verse selection available.")
+
+    selected_verse = request.form.get("verse", "").strip()
+
+    if not selected_verse:
+        raise ValueError("Please select a verse.")
+
+    try:
+        selected_index = next(
+            index
+            for index, verse in enumerate(selection["verse_array"])
+            if str(verse) == selected_verse
+        )
+    except StopIteration:
+        raise ValueError(f"Verse {selected_verse} is not in the current selection.")
+
+    selection["verse_array_index"] = selected_index
+
+    save_selection(selection)
+
+    return selection
+
 
 # ---------- Routes ----------
 
@@ -206,7 +231,8 @@ def index():
             "submit": lambda: submit_selection(books),
             "clear": lambda: (clear_selection() or None, "🧹 Cleared current selection."),
             "prev_verse": lambda: (previous_verse(selection), None),
-            "next_verse": lambda: (next_verse(selection), None)
+            "next_verse": lambda: (next_verse(selection), None),
+            "select_verse": lambda: (select_verse(selection), None)
         }
 
         if action in actions:

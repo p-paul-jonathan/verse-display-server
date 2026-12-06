@@ -23,7 +23,7 @@
 </head>
 
 <body
-  class="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200 text-gray-900 dark:from-gray-900 dark:to-gray-800 dark:text-gray-100 transition-colors duration-500">
+  class="min-h-screen flex flex-col items-center justify-center lg:flex-row lg:items-center lg:justify-center lg:gap-5 lg:flex-wrap bg-gradient-to-br from-gray-100 to-gray-200 text-gray-900 dark:from-gray-900 dark:to-gray-800 dark:text-gray-100 transition-colors duration-500">
 
   <div
     class="w-full max-w-md sm:max-w-lg mx-4 bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-5 sm:p-8 transition-colors duration-500">
@@ -186,7 +186,7 @@
   <!--Expanded Verse Controls-->
   {% if selection %}
   <div class="w-full max-w-md sm:max-w-lg mx-4 bg-white dark:bg-gray-900
-              rounded-2xl shadow-xl p-5 sm:p-8 transition-colors duration-500 mt-5">
+              rounded-2xl shadow-xl p-5 sm:p-8 transition-colors duration-500 mt-5 lg:mt-0">
 
     <h3 class="text-xl sm:text-2xl font-bold text-center mb-6 sm:mb-8
                text-gray-900 dark:text-white">
@@ -215,7 +215,7 @@
                     text-purple-600 dark:text-purple-400 mb-1">
             Current Verse
           </p>
-          <p class="text-xl font-bold text-gray-900 dark:text-white">
+          <p id="current-verse-value" class="text-xl font-bold text-gray-900 dark:text-white">
             {{ selection.verse_array[selection.verse_array_index] if selection else "—" }}
           </p>
         </div>
@@ -230,6 +230,51 @@
         </button>
 
       </div>
+
+      <!-- Select a specific verse -->
+      <div class="pt-2">
+        <label for="verse-picker" class="block text-sm font-semibold mb-2">Choose a specific verse</label>
+        <div class="relative" data-picker>
+          <input id="verse-picker" type="text" inputmode="numeric" role="combobox" aria-autocomplete="list"
+            aria-expanded="false" aria-haspopup="listbox" aria-controls="verse-options" autocomplete="off"
+            spellcheck="false" placeholder="Choose or search a verse"
+            value="{{ selection.verse_array[selection.verse_array_index] }}" class="w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
+                   px-3 py-2 pr-10 shadow-md
+                   focus:ring-2 focus:ring-purple-500 focus:border-purple-500
+                   text-gray-800 dark:text-gray-100 dark:bg-gray-800
+                   placeholder:text-gray-500 dark:placeholder:text-gray-400" />
+          <input type="hidden" id="verse-selector" name="verse_index"
+            value="{{ selection.verse_array_index }}" />
+          <svg
+            class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500 dark:text-gray-300"
+            viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd"
+              d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z"
+              clip-rule="evenodd" />
+          </svg>
+          <ul id="verse-options" role="listbox" aria-label="Verses" class="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto
+                   rounded-xl border border-gray-300 dark:border-gray-600
+                   bg-white dark:bg-gray-800 py-1 text-gray-800 dark:text-gray-100 shadow-xl" hidden>
+            <li id="verse-option-empty" role="option" aria-selected="false" data-value="" data-label="" tabindex="-1"
+              class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
+              -- Choose a Verse --
+            </li>
+            {% for verse in selection.verse_array %}
+            <li id="verse-option-{{ loop.index }}" role="option" aria-selected="false"
+              data-value="{{ loop.index0 }}" data-label="{{ verse }}" data-verse="{{ verse }}" tabindex="-1"
+              class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
+              {{ verse }}
+            </li>
+            {% endfor %}
+            <li data-no-results role="option" aria-disabled="true"
+              class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400" hidden>
+              No matching verses found.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <p id="verse-selector-message" class="text-sm text-center text-green-600 dark:text-green-400" role="status" aria-live="polite"></p>
 
     </form>
 
@@ -257,6 +302,77 @@
   </button>
 
   <script>
+    // Preserve the user's position across normal POST/redirect-style page reloads.
+    // This is especially helpful when using the verse controls on a phone.
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+    const savedScrollPosition = sessionStorage.getItem('verse-display-scroll-y');
+    if (savedScrollPosition !== null) {
+      sessionStorage.removeItem('verse-display-scroll-y');
+      const scrollY = Number(savedScrollPosition);
+      requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, scrollY)));
+    }
+
+    document.querySelectorAll('form[method="POST"]').forEach((form) => {
+      form.addEventListener('submit', () => {
+        sessionStorage.setItem('verse-display-scroll-y', String(window.scrollY));
+      });
+    });
+
+    // Selecting a verse posts to the index endpoint without reloading the page.
+    // The searchable verse picker uses the same combobox as Book and Chapter.
+    const verseSelector = document.getElementById('verse-selector');
+    const versePicker = document.getElementById('verse-picker');
+    if (verseSelector && versePicker) {
+      verseSelector.addEventListener('change', async () => {
+        const form = verseSelector.closest('form');
+        const verseOptions = document.getElementById('verse-options');
+        const selectedOption = Array.from(
+          verseOptions.querySelectorAll('[role="option"][data-verse]')
+        ).find(option => option.dataset.value === verseSelector.value);
+
+        if (!selectedOption) return;
+
+        const verseIndex = verseSelector.value;
+        const verseNumber = selectedOption.dataset.verse;
+        const message = document.getElementById('verse-selector-message');
+        const currentVerse = document.getElementById('current-verse-value');
+        const previousIndex = verseSelector.dataset.previousIndex ?? verseSelector.defaultValue;
+
+        const formData = new FormData(form);
+        formData.set('action', 'select_verse');
+        formData.set('verse_index', verseIndex);
+        formData.set('verse', verseNumber);
+
+        versePicker.disabled = true;
+        if (message) message.textContent = '';
+
+        try {
+          const response = await fetch(window.location.pathname, {
+            method: 'POST',
+            body: formData,
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+          });
+
+          if (!response.ok) throw new Error(`Request failed (${response.status})`);
+
+          verseSelector.dataset.previousIndex = verseIndex;
+          if (currentVerse) currentVerse.textContent = verseNumber;
+          if (message) message.textContent = `✓ Selected verse ${verseNumber}`;
+        } catch (error) {
+          console.error('Could not select verse:', error);
+          verseSelector.value = previousIndex;
+          const previousOption = Array.from(
+            verseOptions.querySelectorAll('[role="option"][data-verse]')
+          ).find(option => option.dataset.value === previousIndex);
+          if (previousOption) versePicker.value = previousOption.dataset.label;
+          if (message) message.textContent = 'Could not select this verse. Please try again.';
+        } finally {
+          versePicker.disabled = false;
+        }
+      });
+    }
+
     function setupPicker(pickerId, hiddenId, listId) {
       const input = document.getElementById(pickerId);
       const hiddenInput = document.getElementById(hiddenId);
@@ -330,6 +446,7 @@
         input.value = option.dataset.label;
         previousValue = hiddenInput.value;
         closePicker(false);
+        hiddenInput.dispatchEvent(new Event('change', {bubbles: true}));
       }
 
       function moveActiveOption(direction) {
@@ -359,9 +476,13 @@
         } else if (event.key === 'Enter' && isOpen) {
           event.preventDefault();
           const visibleOptions = options.filter((option) => !option.hidden);
+          const query = input.value.trim().toLocaleLowerCase();
           const exactMatch = visibleOptions.find((option) =>
             option.dataset.value &&
-            option.dataset.value.toLocaleLowerCase() === input.value.trim().toLocaleLowerCase()
+            (
+              option.dataset.value.toLocaleLowerCase() === query ||
+              option.dataset.label.toLocaleLowerCase() === query
+            )
           );
           const optionToChoose = activeOption || exactMatch ||
             (visibleOptions.length === 1 ? visibleOptions[0] : null);
@@ -388,6 +509,7 @@
 
     setupPicker('book-picker', 'book', 'book-options');
     setupPicker('chapter-picker', 'chapter', 'chapter-options');
+    setupPicker('verse-picker', 'verse-selector', 'verse-options');
 
     const toggleBtn = document.getElementById('theme-toggle');
     const html = document.documentElement;
