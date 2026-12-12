@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="refresh" content="3">
   <title>Expanded Verse</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
@@ -31,6 +30,15 @@
     </footer>
 
   {% endif %}
+
+  <script>
+    const socketProtocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    const socket = new WebSocket(`${socketProtocol}://${window.location.hostname}:{{ websocket_port }}`);
+
+    socket.addEventListener('message', (event) => {
+      if (JSON.parse(event.data).type === 'selection_updated') window.location.reload();
+    });
+  </script>
 
 </body>
 </html>

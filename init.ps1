@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 $ErrorActionPreference = "Stop"
 
-Write-Host "🚀 Setting up and starting Flask server..." -ForegroundColor Cyan
+Write-Host "🚀 Setting up and starting Verse Display Server..." -ForegroundColor Cyan
 
 # Check if Python exists
 if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
@@ -32,15 +32,14 @@ if (-not (Test-Path "tmp\.gitkeep")) {
     New-Item -ItemType File -Path "tmp\.gitkeep" | Out-Null
 }
 
-# Set Flask environment variables
-$env:FLASK_APP = "app.py"
-$env:FLASK_ENV = "development"
-$env:FLASK_RUN_PORT = "5050"
+# Set application ports
+if (-not $env:PORT) { $env:PORT = "5050" }
+if (-not $env:WEBSOCKET_PORT) { $env:WEBSOCKET_PORT = "5051" }
 
 Write-Host ""
-Write-Host "✅ Flask setup complete!" -ForegroundColor Green
-Write-Host "🌐 Starting server at http://127.0.0.1:$($env:FLASK_RUN_PORT) ..." -ForegroundColor Green
+Write-Host "✅ Setup complete!" -ForegroundColor Green
+Write-Host "🌐 Starting server at http://127.0.0.1:$($env:PORT) (WebSocket: $($env:WEBSOCKET_PORT)) ..." -ForegroundColor Green
 Write-Host ""
 
-# Start Flask server
-flask run --host=0.0.0.0 --port=$env:FLASK_RUN_PORT
+# Start Flask and its companion WebSocket server
+python app.py

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-echo "🚀 Setting up and starting Flask server..."
+echo "🚀 Setting up and starting Verse Display Server..."
 
 # Check Python
 if ! command -v python3 &> /dev/null; then
@@ -27,15 +27,13 @@ pip install -r requirements.txt
 mkdir -p tmp
 touch tmp/.gitkeep
 
-# Export environment variables for Flask
-export FLASK_APP=app.py
-export FLASK_ENV=development
-export FLASK_RUN_PORT=3000
+export PORT="${PORT:-5050}"
+export WEBSOCKET_PORT="${WEBSOCKET_PORT:-5051}"
 
 echo ""
-echo "✅ Flask setup complete!"
-echo "🌐 Starting server at http://127.0.0.1:3000 ..."
+echo "✅ Setup complete!"
+echo "🌐 Starting server at http://127.0.0.1:${PORT} (WebSocket: ${WEBSOCKET_PORT}) ..."
 echo ""
 
-# Start the Flask server
-flask run --host=0.0.0.0 --port=$FLASK_RUN_PORT
+# Start Flask and its companion WebSocket server.
+python app.py

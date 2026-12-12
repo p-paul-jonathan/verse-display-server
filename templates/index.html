@@ -377,6 +377,11 @@
       const input = document.getElementById(pickerId);
       const hiddenInput = document.getElementById(hiddenId);
       const listbox = document.getElementById(listId);
+
+      // The verse picker is rendered only when a selection exists. A live
+      // update can therefore reload this page without those three elements.
+      if (!input || !hiddenInput || !listbox) return;
+
       const picker = input.closest('[data-picker]');
       const options = Array.from(listbox.querySelectorAll('[role="option"]:not([data-no-results])'));
       const noResults = listbox.querySelector('[data-no-results]');
@@ -530,6 +535,14 @@
 
     toggleBtn.addEventListener('click', () => {
       setTheme(html.classList.contains('dark') ? 'light' : 'dark');
+    });
+
+    // Every browser viewing the controls receives the same update event.
+    const socketProtocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    const socket = new WebSocket(`${socketProtocol}://${window.location.hostname}:{{ websocket_port }}`);
+
+    socket.addEventListener('message', (event) => {
+      if (JSON.parse(event.data).type === 'selection_updated') window.location.reload();
     });
   </script>
 
