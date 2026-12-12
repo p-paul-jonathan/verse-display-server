@@ -1,14 +1,25 @@
-from flask import Flask, render_template, request
+from flask import Flask, g, render_template, request
+import asyncio
 import json
+import logging
 import os
 import sqlite3
+import threading
+import time
+import uuid
+
+from websockets.asyncio.server import serve
 
 app = Flask(__name__)
+app.logger.setLevel(logging.INFO)
 
 BOOKS_PATH = os.path.join(app.root_path, "books.json")
 CACHE_PATH = os.path.join(app.root_path, "tmp", "verse_cache.json")
 
 BIBLES_DIR = os.path.join(app.root_path, "bibles")
+WEBSOCKET_HOST = os.environ.get("WEBSOCKET_HOST", "0.0.0.0")
+WEBSOCKET_PORT = int(os.environ.get("WEBSOCKET_PORT", "5051"))
+APP_PORT = int(os.environ.get("PORT", "5050"))
 
 BIBLE_DATABASES = {
     "en": os.path.join(BIBLES_DIR, "NASB.sqlite"),
@@ -16,6 +27,65 @@ BIBLE_DATABASES = {
 }
 
 os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
+
+websocket_loop = None
+websocket_clients = set()
+
+
+# ---------- Request logging ----------
+
+def request_parameters():
+    """Return the incoming parameters in a safe, readable log format."""
+    parameters = request.args.to_dict(flat=False)
+    if request.form:
+        parameters["form"] = request.form.to_dict(flat=False)
+    if request.is_json:
+        parameters["json"] = request.get_json(silent=True)
+    return parameters or "{}"
+
+
+@app.before_request
+def log_request_started():
+    """Log each incoming request with a short correlation ID."""
+    g.request_id = uuid.uuid4().hex[:8]
+    g.request_started_at = time.perf_counter()
+    app.logger.info(
+        "[request:%s] Started %s %s from %s parameters=%s",
+        g.request_id,
+        request.method,
+        request.full_path.rstrip("?") or "/",
+        request.remote_addr,
+        request_parameters(),
+    )
+
+
+@app.after_request
+def log_request_completed(response):
+    """Log every response status, size, and elapsed duration."""
+    elapsed_ms = (time.perf_counter() - g.request_started_at) * 1000
+    app.logger.info(
+        "[request:%s] Completed %s %s in %.1fms (%s bytes)",
+        g.request_id,
+        response.status,
+        request.path,
+        elapsed_ms,
+        response.calculate_content_length() or 0,
+    )
+    return response
+
+
+@app.teardown_request
+def log_request_exception(exception):
+    """Include a traceback whenever a request ends with an unhandled error."""
+    if exception is not None:
+        request_id = getattr(g, "request_id", "unknown")
+        app.logger.error(
+            "[request:%s] Failed %s %s",
+            request_id,
+            request.method,
+            request.path,
+            exc_info=(type(exception), exception, exception.__traceback__),
+        )
 
 
 # ---------- Helpers ----------
@@ -51,6 +121,73 @@ def clear_selection():
     """Delete the cache file if it exists."""
     if os.path.exists(CACHE_PATH):
         os.remove(CACHE_PATH)
+
+
+# ---------- WebSocket updates ----------
+
+async def websocket_handler(websocket):
+    """Keep a connected browser available for selection-change broadcasts."""
+    websocket_clients.add(websocket)
+    app.logger.info(
+        "[websocket] Connected client=%s active_clients=%s",
+        websocket.remote_address,
+        len(websocket_clients),
+    )
+    try:
+        await websocket.wait_closed()
+    finally:
+        websocket_clients.discard(websocket)
+        app.logger.info(
+            "[websocket] Disconnected client=%s active_clients=%s",
+            websocket.remote_address,
+            len(websocket_clients),
+        )
+
+
+async def broadcast_selection_update():
+    """Tell every open interface to refresh its selection from the cache."""
+    if not websocket_clients:
+        app.logger.info("[websocket] No clients to notify")
+        return
+
+    message = json.dumps({"type": "selection_updated"})
+    clients = tuple(websocket_clients)
+    app.logger.info("[websocket] Broadcasting selection update to %s client(s)", len(clients))
+    results = await asyncio.gather(
+        *(client.send(message) for client in clients),
+        return_exceptions=True,
+    )
+    for client, result in zip(clients, results):
+        if isinstance(result, Exception):
+            websocket_clients.discard(client)
+            app.logger.warning("[websocket] Dropped client after send failure: %s", result)
+
+
+def notify_selection_update():
+    """Schedule a browser update from Flask's request thread."""
+    if websocket_loop and websocket_loop.is_running():
+        app.logger.info("[websocket] Scheduling selection update")
+        asyncio.run_coroutine_threadsafe(broadcast_selection_update(), websocket_loop)
+    else:
+        app.logger.warning("[websocket] Selection changed before the WebSocket server was ready")
+
+
+def run_websocket_server():
+    """Run the WebSocket server alongside Flask in its own event-loop thread."""
+    global websocket_loop
+    websocket_loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(websocket_loop)
+
+    async def start_server():
+        async with serve(websocket_handler, WEBSOCKET_HOST, WEBSOCKET_PORT):
+            app.logger.info(
+                "[websocket] Listening on ws://%s:%s",
+                WEBSOCKET_HOST,
+                WEBSOCKET_PORT,
+            )
+            await asyncio.Future()
+
+    websocket_loop.run_until_complete(start_server())
 
 
 def calculate_verse_array(selected_verses):
@@ -226,6 +363,7 @@ def index():
 
     if request.method == "POST":
         action = request.form.get("action")
+        app.logger.info("[request:%s] Processing action=%r", g.request_id, action)
 
         actions = {
             "submit": lambda: submit_selection(books),
@@ -238,21 +376,41 @@ def index():
         if action in actions:
             try:
                 selection, message = actions[action]()
+                app.logger.info(
+                    "[request:%s] Action %r succeeded; selection=%s",
+                    g.request_id,
+                    action,
+                    selection,
+                )
+                notify_selection_update()
             except ValueError as e:
                 message = f"⚠️ {str(e)}"
+                app.logger.warning(
+                    "[request:%s] Action %r rejected: %s",
+                    g.request_id,
+                    action,
+                    e,
+                )
+        else:
+            app.logger.warning("[request:%s] Unknown action=%r", g.request_id, action)
 
     return render_template(
         "index.html",
         books=books,
         selection=selection,
-        message=message
+        message=message,
+        websocket_port=WEBSOCKET_PORT,
     )
 
 
 @app.route("/display")
 def display():
     selection = load_selection()
-    return render_template("display.html", selection=selection)
+    return render_template(
+        "display.html",
+        selection=selection,
+        websocket_port=WEBSOCKET_PORT,
+    )
 
 @app.route("/expanded")
 def expanded():
@@ -267,9 +425,11 @@ def expanded():
     return render_template(
         "expanded.html",
         selection=selection,
-        expanded_verse=expanded_verse
+        expanded_verse=expanded_verse,
+        websocket_port=WEBSOCKET_PORT,
     )
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5050)
+    threading.Thread(target=run_websocket_server, daemon=True).start()
+    app.run(host="0.0.0.0", port=APP_PORT, threaded=True, use_reloader=False)

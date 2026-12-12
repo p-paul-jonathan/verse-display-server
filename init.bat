@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 
-echo 🚀 Setting up and starting Flask server...
+echo 🚀 Setting up and starting Verse Display Server...
 
 :: Check if Python is installed
 where python >nul 2>nul
@@ -28,17 +28,16 @@ python -m pip install -r requirements.txt
 if not exist tmp mkdir tmp
 if not exist tmp\.gitkeep type nul > tmp\.gitkeep
 
-:: Set Flask environment variables
-set FLASK_APP=app.py
-set FLASK_ENV=development
-set FLASK_RUN_PORT=5050
+:: Set application ports
+if "%PORT%"=="" set PORT=5050
+if "%WEBSOCKET_PORT%"=="" set WEBSOCKET_PORT=5051
 
 echo.
-echo ✅ Flask setup complete!
-echo 🌐 Starting server at http://127.0.0.1:%FLASK_RUN_PORT% ...
+echo ✅ Setup complete!
+echo 🌐 Starting server at http://127.0.0.1:%PORT% (WebSocket: %WEBSOCKET_PORT%) ...
 echo.
 
-:: Start the Flask server
-flask run --host=0.0.0.0 --port=%FLASK_RUN_PORT%
+:: Start Flask and its companion WebSocket server
+python app.py
 
 endlocal
