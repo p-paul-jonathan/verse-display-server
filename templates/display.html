@@ -58,8 +58,13 @@
       <div class="resize-handle resize-handle-w" data-resize-handle="w"></div>
       <div class="resize-handle resize-handle-nw" data-resize-handle="nw"></div>
 
-      <div data-fit-text class="text-6xl font-semibold">
-        {{ selection.book_en }} | {{ selection.book_hi }} {{ selection.chapter }} : {{ selection.verses }}
+      <div data-fit-text class="flex flex-wrap items-center justify-center gap-x-[0.5em] gap-y-[0.25em] text-center text-6xl font-semibold tracking-wide">
+        <span>{{ selection.book_en }}</span>
+        <span aria-hidden="true" class="text-emerald-400">•</span>
+        <span>{{ selection.book_hi }}</span>
+        <span class="whitespace-nowrap text-gray-300">
+          {{ selection.chapter }}:{{ selection.verses }}
+        </span>
       </div>
     </div>
   {% endif %}
