@@ -1,4 +1,6 @@
 from flask import Flask, g, render_template, request
+from contextlib import closing
+from functools import lru_cache
 import asyncio
 import json
 import logging
@@ -89,6 +91,17 @@ def log_request_exception(exception):
 
 
 # ---------- Helpers ----------
+
+@lru_cache(maxsize=1)
+def chapter_counts():
+    """Read chapter limits once from the bundled English Bible."""
+    with closing(sqlite3.connect(f"file:{BIBLE_DATABASES['en']}?mode=ro", uri=True)) as db:
+        return dict(db.execute("""
+            SELECT b.name, MAX(v.chapter)
+            FROM book b JOIN verse v ON v.book_id = b.id
+            GROUP BY b.name
+        """))
+
 
 def load_books():
     """Load 66 Bible books from JSON."""
@@ -276,7 +289,14 @@ def submit_selection(books):
         None
     )
     selected_chapter = request.form.get("chapter")
-    selected_verses = request.form.get("verses")
+    if not selected_book_hi:
+        raise ValueError("Please choose a book.")
+    limit = chapter_counts()[selected_book_en]
+    if selected_chapter not in map(str, range(1, limit + 1)):
+        raise ValueError(f"Choose a chapter from 1 to {limit} for {selected_book_en}.")
+    selected_verses = request.form.get("verses", "")
+    if not selected_verses.strip():
+        raise ValueError("Please enter a verse.")
 
     verse_array = calculate_verse_array(selected_verses)
 
@@ -397,6 +417,7 @@ def index():
     return render_template(
         "index.html",
         books=books,
+        chapter_counts=chapter_counts(),
         selection=selection,
         message=message,
         websocket_port=WEBSOCKET_PORT,
