@@ -313,8 +313,11 @@
       requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, scrollY)));
     }
 
+    let submitting = false;
+    window.addEventListener('pageshow', () => { submitting = false; });
     document.querySelectorAll('form[method="POST"]').forEach((form) => {
       form.addEventListener('submit', () => {
+        submitting = true;
         sessionStorage.setItem('verse-display-scroll-y', String(window.scrollY));
       });
     });
@@ -379,8 +382,13 @@
     const chapterPicker = document.getElementById('chapter-picker');
     const versesField = document.getElementById('verses');
     let currentBook = bookField.value;
+    let currentChapter = chapterField.value;
 
     function updateVerses() {
+      if (currentChapter !== chapterField.value) {
+        versesField.value = '';
+        currentChapter = chapterField.value;
+      }
       const max = verseLimits[currentBook]?.[Number(chapterField.value) - 1];
       document.getElementById('verse-limit').textContent = max ? `(1–${max})` : '';
       if (max) {
@@ -501,6 +509,15 @@
 
       input.addEventListener('focus', openPicker);
       input.addEventListener('click', openPicker);
+      if (input === chapterPicker) {
+        input.addEventListener('blur', () => {
+          if (!isOpen) return;
+          const typed = input.value.trim();
+          const match = options.find(option => !option.hidden && option.dataset.value === typed);
+          if (match) chooseOption(match);
+          else closePicker(true);
+        });
+      }
       input.addEventListener('input', () => {
         if (!isOpen) openPicker();
         hiddenInput.value = '';
@@ -530,7 +547,7 @@
         } else if (event.key === 'Escape' && isOpen) {
           event.preventDefault();
           closePicker(true);
-        } else if (event.key === 'Tab' && isOpen) {
+        } else if (event.key === 'Tab' && isOpen && input !== chapterPicker) {
           closePicker(true);
         }
       });
@@ -578,7 +595,10 @@
     const socket = new WebSocket(`${socketProtocol}://${window.location.hostname}:{{ websocket_port }}`);
 
     socket.addEventListener('message', (event) => {
-      if (JSON.parse(event.data).type === 'selection_updated') window.location.reload();
+      // A reload after a POST can replay the previous selection. Always fetch with GET.
+      if (!submitting && JSON.parse(event.data).type === 'selection_updated') {
+        window.location.replace(window.location.href);
+      }
     });
   </script>
 
