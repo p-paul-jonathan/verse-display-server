@@ -1,4 +1,7 @@
+import re
 from flask import Flask, g, render_template, request
+from contextlib import closing
+from functools import lru_cache
 import asyncio
 import json
 import logging
@@ -89,6 +92,20 @@ def log_request_exception(exception):
 
 
 # ---------- Helpers ----------
+
+@lru_cache(maxsize=1)
+def verse_limits():
+    """Cache each book's verse maxima in chapter order."""
+    limits = {}
+    with closing(sqlite3.connect(f"file:{BIBLE_DATABASES['en']}?mode=ro", uri=True)) as db:
+        for book, maximum in db.execute("""
+            SELECT b.name, MAX(v.verse)
+            FROM book b JOIN verse v ON v.book_id = b.id
+            GROUP BY b.name, v.chapter ORDER BY b.name, v.chapter
+        """):
+            limits.setdefault(book, []).append(maximum)
+    return limits
+
 
 def load_books():
     """Load 66 Bible books from JSON."""
@@ -276,8 +293,26 @@ def submit_selection(books):
         None
     )
     selected_chapter = request.form.get("chapter")
-    selected_verses = request.form.get("verses")
+    if not selected_book_hi:
+        raise ValueError("Please choose a book.")
+    limits = verse_limits()[selected_book_en]
+    limit = len(limits)
+    if selected_chapter not in map(str, range(1, limit + 1)):
+        raise ValueError(f"Choose a chapter from 1 to {limit} for {selected_book_en}.")
+    selected_verses = request.form.get("verses", "")
+    if not selected_verses.strip():
+        raise ValueError("Please enter a verse.")
 
+    # Cap both ends before expanding ranges, even for direct form submissions.
+    maximum = limits[int(selected_chapter) - 1]
+
+    def cap_verse(match):
+        number = int(match.group())
+        if number < 1:
+            raise ValueError("Verse numbers start at 1.")
+        return str(min(number, maximum))
+
+    selected_verses = re.sub(r"\d+", cap_verse, selected_verses)
     verse_array = calculate_verse_array(selected_verses)
 
     selection = {
@@ -397,6 +432,8 @@ def index():
     return render_template(
         "index.html",
         books=books,
+        verse_limits=verse_limits(),
+        max_chapters=max(map(len, verse_limits().values())),
         selection=selection,
         message=message,
         websocket_port=WEBSOCKET_PORT,

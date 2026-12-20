@@ -42,7 +42,7 @@
             aria-haspopup="listbox" aria-controls="book-options" autocomplete="off" spellcheck="false"
             placeholder="Choose or search a book"
             value="{% if selection and selection.book_en %}{{ selection.book_en }} | {{ selection.book_hi }}{% endif %}"
-            class="w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
+            class="disabled:opacity-50 disabled:cursor-not-allowed w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
                    px-3 py-2 pr-10 shadow-md
                    focus:ring-2 focus:ring-purple-500 focus:border-purple-500
                    text-gray-800 dark:text-gray-100 dark:bg-gray-800
@@ -81,10 +81,10 @@
       <div>
         <label for="chapter-picker" class="block text-sm font-semibold mb-2">Chapter</label>
         <div class="relative" data-picker>
-          <input id="chapter-picker" type="text" inputmode="numeric" role="combobox" aria-autocomplete="list"
+          <input id="chapter-picker" disabled type="text" inputmode="numeric" role="combobox" aria-autocomplete="list"
             aria-expanded="false" aria-haspopup="listbox" aria-controls="chapter-options" autocomplete="off"
             spellcheck="false" placeholder="Choose or search a chapter"
-            value="{% if selection and selection.chapter %}{{ selection.chapter }}{% endif %}" class="w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
+            value="{% if selection and selection.chapter %}{{ selection.chapter }}{% endif %}" class="disabled:opacity-50 disabled:cursor-not-allowed w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
                    px-3 py-2 pr-10 shadow-md
                    focus:ring-2 focus:ring-purple-500 focus:border-purple-500
                    text-gray-800 dark:text-gray-100 dark:bg-gray-800
@@ -105,7 +105,7 @@
               class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
               -- Choose Chapter --
             </li>
-            {% for i in range(1, 151) %}
+            {% for i in range(1, max_chapters + 1) %}
             <li id="chapter-option-{{ i }}" role="option" aria-selected="false" data-value="{{ i }}"
               data-label="{{ i }}" tabindex="-1"
               class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
@@ -126,10 +126,10 @@
 
       <!-- Verses -->
       <div>
-        <label for="verses" class="block text-sm font-semibold mb-2">Verse(s)</label>
-        <input type="text" id="verses" name="verses" inputmode="numeric" pattern="[0-9,\-\s]*"
+        <label for="verses" class="block text-sm font-semibold mb-2">Verse(s) <span id="verse-limit" class="font-normal text-sm"></span></label>
+        <input type="text" id="verses" disabled name="verses" inputmode="numeric" pattern="[0-9,\-\s]*"
           placeholder="e.g. 1, 2-5, 10" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-          value="{% if selection %}{{ selection.verses }}{% endif %}" class="w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
+          value="{% if selection %}{{ selection.verses }}{% endif %}" class="disabled:opacity-50 disabled:cursor-not-allowed w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
                  px-3 py-2 shadow-md
                  focus:ring-2 focus:ring-purple-500 focus:border-purple-500
                  text-gray-800 dark:text-gray-100 dark:bg-gray-800" />
@@ -238,7 +238,7 @@
           <input id="verse-picker" type="text" inputmode="numeric" role="combobox" aria-autocomplete="list"
             aria-expanded="false" aria-haspopup="listbox" aria-controls="verse-options" autocomplete="off"
             spellcheck="false" placeholder="Choose or search a verse"
-            value="{{ selection.verse_array[selection.verse_array_index] }}" class="w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
+            value="{{ selection.verse_array[selection.verse_array_index] }}" class="disabled:opacity-50 disabled:cursor-not-allowed w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
                    px-3 py-2 pr-10 shadow-md
                    focus:ring-2 focus:ring-purple-500 focus:border-purple-500
                    text-gray-800 dark:text-gray-100 dark:bg-gray-800
@@ -313,8 +313,11 @@
       requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, scrollY)));
     }
 
+    let submitting = false;
+    window.addEventListener('pageshow', () => { submitting = false; });
     document.querySelectorAll('form[method="POST"]').forEach((form) => {
       form.addEventListener('submit', () => {
+        submitting = true;
         sessionStorage.setItem('verse-display-scroll-y', String(window.scrollY));
       });
     });
@@ -373,7 +376,46 @@
       });
     }
 
-    function setupPicker(pickerId, hiddenId, listId) {
+    const verseLimits = {{ verse_limits | tojson }};
+    const bookField = document.getElementById('book');
+    const chapterField = document.getElementById('chapter');
+    const chapterPicker = document.getElementById('chapter-picker');
+    const versesField = document.getElementById('verses');
+    let currentBook = bookField.value;
+    let currentChapter = chapterField.value;
+
+    function updateVerses() {
+      if (currentChapter !== chapterField.value) {
+        versesField.value = '';
+        currentChapter = chapterField.value;
+      }
+      const max = verseLimits[currentBook]?.[Number(chapterField.value) - 1];
+      document.getElementById('verse-limit').textContent = max ? `(1–${max})` : '';
+      if (max) {
+        versesField.value = versesField.value.replace(/\d+/g, n => Math.min(Number(n), max));
+      }
+    }
+
+    chapterField.addEventListener('change', updateVerses);
+    versesField.addEventListener('change', updateVerses);
+
+    function updateBook() {
+      const limit = verseLimits[bookField.value]?.length || 0;
+      if (currentBook !== bookField.value || Number(chapterField.value) > limit) {
+        chapterField.value = '';
+        chapterPicker.value = '';
+        versesField.value = '';
+      }
+      currentBook = bookField.value;
+      chapterPicker.disabled = !limit;
+      versesField.disabled = !limit;
+      updateVerses();
+    }
+
+    bookField.addEventListener('change', updateBook);
+    updateBook();
+
+    function setupPicker(pickerId, hiddenId, listId, allowed = () => true) {
       const input = document.getElementById(pickerId);
       const hiddenInput = document.getElementById(hiddenId);
       const listbox = document.getElementById(listId);
@@ -417,8 +459,8 @@
         options.forEach((option) => {
           const matches = !normalizedQuery ||
             option.dataset.label.toLocaleLowerCase().includes(normalizedQuery);
-          option.hidden = !matches;
-          if (matches) visibleCount += 1;
+          option.hidden = !matches || !allowed(option);
+          if (!option.hidden) visibleCount += 1;
         });
         noResults.hidden = visibleCount > 0;
         if (activeOption && activeOption.hidden) setActiveOption(null);
@@ -436,6 +478,7 @@
       }
 
       function closePicker(restorePrevious) {
+        if (!isOpen) return;
         if (restorePrevious) {
           hiddenInput.value = previousValue;
           input.value = labelFor(previousValue);
@@ -466,6 +509,15 @@
 
       input.addEventListener('focus', openPicker);
       input.addEventListener('click', openPicker);
+      if (input === chapterPicker) {
+        input.addEventListener('blur', () => {
+          if (!isOpen) return;
+          const typed = input.value.trim();
+          const match = options.find(option => !option.hidden && option.dataset.value === typed);
+          if (match) chooseOption(match);
+          else closePicker(true);
+        });
+      }
       input.addEventListener('input', () => {
         if (!isOpen) openPicker();
         hiddenInput.value = '';
@@ -495,7 +547,7 @@
         } else if (event.key === 'Escape' && isOpen) {
           event.preventDefault();
           closePicker(true);
-        } else if (event.key === 'Tab' && isOpen) {
+        } else if (event.key === 'Tab' && isOpen && input !== chapterPicker) {
           closePicker(true);
         }
       });
@@ -513,7 +565,8 @@
     }
 
     setupPicker('book-picker', 'book', 'book-options');
-    setupPicker('chapter-picker', 'chapter', 'chapter-options');
+    setupPicker('chapter-picker', 'chapter', 'chapter-options',
+      option => Number(option.dataset.value) <= verseLimits[currentBook]?.length);
     setupPicker('verse-picker', 'verse-selector', 'verse-options');
 
     const toggleBtn = document.getElementById('theme-toggle');
@@ -542,7 +595,10 @@
     const socket = new WebSocket(`${socketProtocol}://${window.location.hostname}:{{ websocket_port }}`);
 
     socket.addEventListener('message', (event) => {
-      if (JSON.parse(event.data).type === 'selection_updated') window.location.reload();
+      // A reload after a POST can replay the previous selection. Always fetch with GET.
+      if (!submitting && JSON.parse(event.data).type === 'selection_updated') {
+        window.location.replace(window.location.href);
+      }
     });
   </script>
 
