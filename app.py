@@ -16,8 +16,11 @@ from websockets.asyncio.server import serve
 app = Flask(__name__)
 app.logger.setLevel(logging.INFO)
 
+HISTORY_LIMIT = 10
+
 BOOKS_PATH = os.path.join(app.root_path, "books.json")
 CACHE_PATH = os.path.join(app.root_path, "tmp", "verse_cache.json")
+HISTORY_PATH = os.path.join(app.root_path, "tmp", "history.json")
 
 BIBLES_DIR = os.path.join(app.root_path, "bibles")
 WEBSOCKET_HOST = os.environ.get("WEBSOCKET_HOST", "0.0.0.0")
@@ -93,6 +96,24 @@ def log_request_exception(exception):
 
 # ---------- Helpers ----------
 
+def load_from_json_file(file_path):
+    if not os.path.exists(file_path):
+        return {}
+
+    try:
+        with open(file_path, "r", encoding="utf-8") as f:
+            content = f.read().strip()
+            if not content:
+                return {}
+            return json.loads(content)
+    except (json.JSONDecodeError, OSError):
+        return {}
+
+def dump_to_json_file(file_path, data):
+    with open(file_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+
 @lru_cache(maxsize=1)
 def verse_limits():
     """Cache each book's verse maxima in chapter order."""
@@ -109,35 +130,62 @@ def verse_limits():
 
 def load_books():
     """Load 66 Bible books from JSON."""
-    with open(BOOKS_PATH, "r", encoding="utf-8") as f:
-        return json.load(f)
+    return load_from_json_file(BOOKS_PATH)
 
 
 def save_selection(selection):
     """Save current verse selection to cache."""
-    with open(CACHE_PATH, "w", encoding="utf-8") as f:
-        json.dump(selection, f, ensure_ascii=False, indent=2)
+    dump_to_json_file(CACHE_PATH, selection)
 
 
 def load_selection():
     """Load current verse selection from cache file."""
-    if not os.path.exists(CACHE_PATH):
-        return {}
-
-    try:
-        with open(CACHE_PATH, "r", encoding="utf-8") as f:
-            content = f.read().strip()
-            if not content:
-                return {}
-            return json.loads(content)
-    except (json.JSONDecodeError, OSError):
-        return {}
+    return load_from_json_file(CACHE_PATH)
 
 
 def clear_selection():
     """Delete the cache file if it exists."""
     if os.path.exists(CACHE_PATH):
         os.remove(CACHE_PATH)
+
+
+def save_history(history):
+    """Save current verse selection to history."""
+    dump_to_json_file(HISTORY_PATH, history)
+
+def check_verse_selection_equality(verse_1, verse_2):
+    return (
+            verse_1["book_en"] == verse_2["book_en"] and
+            verse_1["book_hi"] == verse_2["book_hi"] and
+            verse_1["chapter"] == verse_2["chapter"] and
+            verse_1["verses"] == verse_2["verses"]
+        )
+
+def check_history_index(verses, selection):
+    return next((i for (i, verse) in enumerate(verses) if (check_verse_selection_equality(verse, selection))), -1)
+
+def load_history():
+    """Load history, history limit defined in HISTORY_LIMIT"""
+    return load_from_json_file(HISTORY_PATH)
+
+def format_history(history, selection):
+    try:
+        verses = history["verses"]
+    except KeyError:
+        verses = []
+
+    selection_index = check_history_index(verses, selection)
+    if selection_index == -1:
+        verses.insert(0, selection)
+    else:
+        verses.insert(0, verses.pop(selection_index))
+
+    if len(verses) > HISTORY_LIMIT:
+        verses.pop()
+
+    history['verses'] = verses
+
+    return history
 
 
 # ---------- WebSocket updates ----------
@@ -285,7 +333,7 @@ def get_expanded_verse(selection):
 
 # ---------- Actions ----------
 
-def submit_selection(books):
+def submit_selection(books, history):
     """Create and save a new verse selection."""
     selected_book_en = request.form.get("book")
     selected_book_hi = next(
@@ -325,6 +373,12 @@ def submit_selection(books):
     }
 
     save_selection(selection)
+    save_history(
+        format_history(
+            history,
+            selection
+        )
+    )
 
     return selection, (
         f"✅ Saved: {selected_book_en} | "
@@ -395,13 +449,14 @@ def index():
     books = load_books()
     selection = load_selection()
     message = None
+    history = load_history()
 
     if request.method == "POST":
         action = request.form.get("action")
         app.logger.info("[request:%s] Processing action=%r", g.request_id, action)
 
         actions = {
-            "submit": lambda: submit_selection(books),
+            "submit": lambda: submit_selection(books, history),
             "clear": lambda: (clear_selection() or None, "🧹 Cleared current selection."),
             "prev_verse": lambda: (previous_verse(selection), None),
             "next_verse": lambda: (next_verse(selection), None),
@@ -437,6 +492,7 @@ def index():
         selection=selection,
         message=message,
         websocket_port=WEBSOCKET_PORT,
+        history=history,
     )
 
 
