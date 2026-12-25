@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import os
+import socket
 import sqlite3
 import threading
 import time
@@ -555,6 +556,14 @@ def expanded():
     )
 
 
+def run_http_server(host):
+    """Run Flask on the given address."""
+    # Python looks up the computer's full network name at startup. Nothing here
+    # uses it, and the lookup can stall for a minute on some networks.
+    socket.getfqdn = lambda name="": name
+    app.run(host=host, port=APP_PORT, threaded=True, use_reloader=False)
+
+
 if __name__ == "__main__":
     threading.Thread(target=run_websocket_server, daemon=True).start()
-    app.run(host="0.0.0.0", port=APP_PORT, threaded=True, use_reloader=False)
+    run_http_server("0.0.0.0")
