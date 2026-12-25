@@ -9,6 +9,7 @@
   <form method="POST" class="mt-12 2xl:mt-16">
     <div class="mx-auto flex max-w-[460px] items-center justify-between gap-2">
       <button type="submit" id="prev-button" name="action" value="prev_verse" aria-label="Previous verse"
+        {% if selection.verse_array_index <= 0 %}disabled{% endif %}
         class="{{ button_class }} whitespace-nowrap sm:min-w-[111px]">&lt;&lt; Prev</button>
 
       <div class="flex h-[103px] min-w-0 max-w-[159px] flex-1 flex-col items-center justify-center rounded-[10px]
@@ -20,6 +21,7 @@
       </div>
 
       <button type="submit" id="next-button" name="action" value="next_verse" aria-label="Next verse"
+        {% if selection.verse_array_index >= selection.verse_array | length - 1 %}disabled{% endif %}
         class="{{ button_class }} whitespace-nowrap sm:min-w-[111px]">Next &gt;&gt;</button>
     </div>
 
