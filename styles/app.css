@@ -1,0 +1,5 @@
+/* Source for static/app.css. Rebuild after changing this file or any classes
+   in templates/ (see "Changing the styles" in README.md). */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

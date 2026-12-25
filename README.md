@@ -208,6 +208,14 @@ Reload the relevant presentation page afterward.
 
 Save a selection from the control page first. The expanded view requires a current selection and a current verse within that selection.
 
+## Changing the styles
+
+The pages use a prebuilt stylesheet, so running the app does not need Node.js. After changing any Tailwind classes in `templates/` or `static/`, or editing `styles/app.css` or `tailwind.config.js`, rebuild it with Node.js installed and commit the result:
+
+```bash
+npx tailwindcss@3.4.17 -i styles/app.css -o static/app.css --minify
+```
+
 ## Network and remote access notes
 
 This project is designed primarily for trusted local networks. It has no authentication or access control, so do not expose it directly to the public internet.
@@ -222,6 +230,8 @@ For access outside your local network, use a trusted reverse proxy, VPN, or tunn
 | `templates/index.html` | Control interface for saving and navigating selections. |
 | `templates/display.html` | Reference-only presentation view and panel controls. |
 | `templates/expanded.html` | Bilingual verse presentation view and panel controls. |
+| `static/app.css` | Built stylesheet. Do not edit it by hand. |
+| `styles/app.css`, `tailwind.config.js` | Stylesheet source and Tailwind settings. |
 | `books.json` | English and Hindi Bible-book names. |
 | `bibles/NASB.sqlite` | English NASB Bible database. |
 | `bibles/HIRV.sqlite` | Hindi HIRV Bible database. |
