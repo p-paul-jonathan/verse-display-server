@@ -1,5 +1,6 @@
 # Launchers need the right line endings whichever system the repo is cloned on.
 *.sh       text eol=lf
 *.command  text eol=lf
+*.desktop  text eol=lf
 *.bat      text eol=crlf
 *.exe      binary

@@ -41,7 +41,7 @@ Install [Python 3.10 or newer](https://www.python.org/downloads/) once. On Windo
 | --- | --- |
 | Windows | `init.exe` |
 | macOS | `init.command` |
-| Linux | `init.sh` |
+| Linux | `init.sh` (choose **Run as a program**), or `init.desktop` |
 
 Keep the file inside the project folder. On Windows, `init.bat` does the same job if `init.exe` is blocked. The first run needs internet: it creates a Python virtual environment and installs the dependencies. Later runs skip that and work offline. Each run starts both the Flask app and its companion WebSocket server.
 
@@ -51,6 +51,8 @@ If the project was downloaded as a ZIP, the system may warn about the file the f
 
 - **Windows:** choose **More info**, then **Run anyway**.
 - **macOS:** open **System Settings > Privacy & Security** and choose **Open Anyway**.
+
+On Linux, right-click `init.sh` and choose **Run as a program**. `init.desktop` starts the same script with a double-click on desktops that allow it, such as KDE Plasma, Cinnamon, and Xfce. If asked, choose to trust or allow launching it. GNOME's file manager opens desktop entries as text, so use `init.sh` there.
 
 ### Stop the server
 
@@ -278,7 +280,7 @@ python -m ziglang cc -target x86_64-windows-gnu -Os -s -o init.exe launcher/init
 | `books.json` | English and Hindi Bible-book names. |
 | `bibles/NASB.sqlite` | English NASB Bible database. |
 | `bibles/HIRV.sqlite` | Hindi HIRV Bible database. |
-| `init.exe`, `init.bat`, `init.ps1`, `init.command`, `init.sh` | One-file launchers for Windows, macOS, and Linux. |
+| `init.exe`, `init.bat`, `init.ps1`, `init.command`, `init.sh`, `init.desktop` | One-file launchers for Windows, macOS, and Linux. |
 | `launcher/init.c` | Source for `init.exe`. |
 | `requirements.txt` | Python dependencies. |
 | `tmp/verse_cache.json`, `tmp/history.json` | Current selection and history, created at runtime. |
