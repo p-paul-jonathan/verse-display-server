@@ -25,10 +25,11 @@
   </script>
 </head>
 
-<body class="relative min-h-screen bg-page text-black font-inter dark:bg-page-dark dark:text-white
-             px-4 pb-28 sm:px-8 lg:pb-8 transition-colors duration-500">
+<body class="neu-theme neu-text-embossed relative min-h-screen text-black font-inter dark:text-white
+             px-4 pb-28 sm:px-8 lg:pb-12 transition-colors duration-200">
 
-  {% from "partials/ui.html" import arrow, field_class, list_class, option_class, empty_class, button_class, heading_class %}
+  {% from "partials/ui.html" import arrow, card_class, field_class, list_class, option_class, empty_class,
+    raised_class, button_class, status_class, heading_class %}
 
   <header class="flex items-center justify-center py-8 lg:h-[122px] lg:px-20 lg:py-0">
     <h1 class="text-balance text-center text-[clamp(1rem,5.2vw,3rem)] font-bold lg:text-4xl 2xl:text-5xl">
@@ -36,14 +37,13 @@
     </h1>
   </header>
 
-  <main class="mx-auto grid max-w-xl gap-8 xl:max-w-[1820px] xl:min-h-[calc(100vh-154px)]
-               xl:grid-cols-[minmax(0,471fr)_minmax(0,1307fr)] 2xl:gap-11">
+  <main class="mx-auto grid max-w-xl gap-10 xl:max-w-[1820px] xl:min-h-[calc(100vh-170px)]
+               xl:grid-cols-[minmax(0,471fr)_minmax(0,1307fr)] 2xl:gap-14">
 
-    <div class="flex flex-col rounded-[10px] bg-white px-5 py-10 shadow-drop transition-colors duration-500
-                dark:bg-card-dark sm:px-8 xl:flex-row xl:px-0 xl:py-12">
+    <div class="{{ card_class }} flex flex-col px-5 py-10 sm:px-8 xl:flex-row xl:px-0 xl:py-12">
 
       <!-- Select Verse -->
-      <section class="flex-1 xl:px-6" aria-labelledby="select-heading">
+      <section class="flex-1 xl:px-8" aria-labelledby="select-heading">
         <h2 id="select-heading" class="{{ heading_class }}">Select Verse</h2>
 
         <div class="mx-auto mt-10 max-w-[390px] xl:mt-14">
@@ -121,9 +121,7 @@
               <button type="submit" id="save-button" name="action" value="submit" class="{{ button_class }} min-w-[111px]">
                 Save
               </button>
-              <button type="submit" name="action" value="clear" formnovalidate class="inline-flex min-h-[45px] min-w-[111px] items-center justify-center rounded-[15px] border
-                       border-[#FF0000] bg-white px-4 font-semibold text-[#F80000] shadow-drop transition
-                       hover:bg-red-50 active:scale-95 dark:bg-card-dark dark:hover:bg-red-900/20">
+              <button type="submit" name="action" value="clear" formnovalidate class="{{ button_class }} min-w-[111px] text-error">
                 Clear
               </button>
             </div>
@@ -131,7 +129,7 @@
 
           <div id="current-panel">{% include "partials/current.html" %}</div>
 
-          <p id="message" class="mt-7 text-center text-sm font-semibold text-[#00AF17] data-[error]:text-[#F80000]"
+          <p id="message" class="{{ status_class }} mt-8 data-[error]:text-error"
             role="status" {% if error %}data-error{% endif %}>{{ message or "" }}</p>
         </div>
       </section>
@@ -141,8 +139,7 @@
     </div>
 
     <!-- History -->
-    <section class="rounded-[10px] bg-white px-5 py-10 shadow-drop transition-colors duration-500
-                    dark:bg-card-dark sm:px-8 xl:order-first xl:px-5 xl:py-12 2xl:px-9" aria-labelledby="history-heading">
+    <section class="{{ card_class }} px-5 py-10 sm:px-8 xl:order-first xl:px-5 xl:py-12 2xl:px-9" aria-labelledby="history-heading">
       <h2 id="history-heading" class="{{ heading_class }}">History</h2>
 
       <div id="history-panel">{% include "partials/history.html" %}</div>
@@ -150,9 +147,8 @@
   </main>
 
   <!-- Theme Toggle: top right on desktop, below the cards on phones -->
-  <button type="button" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode" class="absolute bottom-6 left-4 flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-drop
-           transition hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand
-           dark:bg-card-dark sm:left-8 lg:bottom-auto lg:left-auto lg:right-8 lg:top-9 lg:h-[50px] lg:w-[50px] 2xl:right-24">
+  <button type="button" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode" class="{{ raised_class }} neu-depth-6 absolute bottom-6 left-4 flex h-14 w-14 items-center justify-center
+           sm:left-8 lg:bottom-auto lg:left-auto lg:right-8 lg:top-9 lg:h-[50px] lg:w-[50px] 2xl:right-24">
     <img src="{{ url_for('static', filename='sun.svg') }}" alt="" class="h-9 w-9 dark:hidden" />
     <img src="{{ url_for('static', filename='moon.svg') }}" alt="" class="hidden h-7 dark:block" />
   </button>
@@ -224,8 +220,6 @@
           const isActive = item === activeOption;
           const isSelected = item.dataset.value === hiddenInput.value;
           item.setAttribute('aria-selected', String(isActive || isSelected));
-          item.classList.toggle('bg-purple-600', isActive || isSelected);
-          item.classList.toggle('text-white', isActive || isSelected);
         });
         if (activeOption) {
           input.setAttribute('aria-activedescendant', activeOption.id);
