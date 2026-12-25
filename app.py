@@ -352,6 +352,10 @@ def submit_selection(books, history):
     if not selected_verses.strip():
         raise ValueError("Please enter a verse.")
 
+    for chunk in selected_verses.split(","):
+        if not re.fullmatch(r"\s*\d+\s*(-\s*\d+\s*)?", chunk):
+            raise ValueError("Enter verses like 1, 2-5, 10.")
+
     # Cap both ends before expanding ranges, even for direct form submissions.
     maximum = limits[int(selected_chapter) - 1]
 

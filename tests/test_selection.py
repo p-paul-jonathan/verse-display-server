@@ -51,22 +51,13 @@ def test_rejected_input_explains_why(save, fields, message):
     assert state["message"] == f"⚠️ {message}"
 
 
-UNREADABLE = ["1,", "1,,2", "-", "1-", "1-2-3", "1 2", "abc"]
-
-
-@pytest.mark.parametrize("text", UNREADABLE)
+@pytest.mark.parametrize("text", ["1,", ",1", "1,,2", "-", "1-", "-5", "1-2-3", "1 2", "abc", "1;2"])
 def test_unreadable_verses_are_rejected(save, text):
     save(verses="16")
     state = save(verses=text)
     assert state["error"]
+    assert state["message"] == "⚠️ Enter verses like 1, 2-5, 10."
     assert state["selection"]["verses"] == "16"
-
-
-@pytest.mark.xfail(reason="Known bug: these show Python's own error text")
-@pytest.mark.parametrize("text", UNREADABLE)
-def test_unreadable_verses_get_a_readable_message(save, text):
-    message = save(verses=text)["message"]
-    assert "int()" not in message and "unpack" not in message
 
 
 def test_a_missing_field_is_rejected(act):
