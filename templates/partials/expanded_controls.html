@@ -1,0 +1,62 @@
+{% from "partials/ui.html" import arrow, field_class, list_class, option_class, empty_class, button_class, heading_class %}
+{% if selection %}
+<div class="my-12 h-px bg-black shadow-drop dark:bg-field-dark xl:my-4 xl:h-auto xl:w-px xl:dark:bg-white"
+  aria-hidden="true"></div>
+
+<section class="flex flex-1 flex-col xl:px-6" aria-labelledby="expanded-heading">
+  <h2 id="expanded-heading" class="{{ heading_class }}">Expanded View Controls</h2>
+
+  <form method="POST" class="mt-12 2xl:mt-16">
+    <div class="mx-auto flex max-w-[460px] items-center justify-between gap-2">
+      <button type="submit" id="prev-button" name="action" value="prev_verse" aria-label="Previous verse"
+        class="{{ button_class }} whitespace-nowrap sm:min-w-[111px]">&lt;&lt; Prev</button>
+
+      <div class="flex h-[103px] min-w-0 max-w-[159px] flex-1 flex-col items-center justify-center rounded-[10px]
+                  bg-tile shadow-inset dark:bg-field-dark">
+        <p class="whitespace-nowrap text-[11px] font-bold uppercase dark:text-[#A876DF]">Current Verse</p>
+        <p id="current-verse-value" class="text-4xl font-bold">
+          {{ selection.verse_array[selection.verse_array_index] }}
+        </p>
+      </div>
+
+      <button type="submit" id="next-button" name="action" value="next_verse" aria-label="Next verse"
+        class="{{ button_class }} whitespace-nowrap sm:min-w-[111px]">Next &gt;&gt;</button>
+    </div>
+
+    <!-- Select a specific verse -->
+    <div class="mx-auto mt-14 max-w-[390px] 2xl:mt-24">
+      <label for="verse-picker" class="mb-2 block font-semibold">Choose a Specific Verse</label>
+      <div class="relative" data-picker>
+        <input id="verse-picker" type="text" inputmode="numeric" role="combobox" aria-autocomplete="list"
+          aria-expanded="false" aria-haspopup="listbox" aria-controls="verse-options" autocomplete="off"
+          spellcheck="false" placeholder="Choose or search a verse"
+          value="{{ selection.verse_array[selection.verse_array_index] }}" class="{{ field_class }} pr-12" />
+        <input type="hidden" id="verse-selector" name="verse_index" value="{{ selection.verse_array_index }}" />
+        {{ arrow() }}
+        <ul id="verse-options" role="listbox" aria-label="Verses" class="{{ list_class }}" hidden>
+          <li id="verse-option-empty" role="option" aria-selected="false" data-value="" data-label="" tabindex="-1"
+            class="{{ option_class }}">
+            -- Choose a Verse --
+          </li>
+          {% for verse in selection.verse_array %}
+          <li id="verse-option-{{ loop.index }}" role="option" aria-selected="false" data-value="{{ loop.index0 }}"
+            data-label="{{ verse }}" data-verse="{{ verse }}" tabindex="-1" class="{{ option_class }}">
+            {{ verse }}
+          </li>
+          {% endfor %}
+          <li data-no-results role="option" aria-disabled="true" class="{{ empty_class }}" hidden>
+            No matching verses found.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <p id="verse-selector-message" class="mt-3 min-h-5 text-center text-sm font-semibold text-[#00AF17]"
+      role="status" aria-live="polite"></p>
+  </form>
+
+  <div class="mt-6 flex justify-center">
+    <a href="/expanded" target="_blank" class="{{ button_class }} w-[276px]">View Expanded Verse</a>
+  </div>
+</section>
+{% endif %}

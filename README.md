@@ -140,7 +140,9 @@ The app uses the Python [`websockets`](https://websockets.readthedocs.io/) libra
 2. The page connects to the shared WebSocket server on port `5051`.
 3. A successful selection action saves the new state to `tmp/verse_cache.json`.
 4. The server broadcasts a `selection_updated` event to every connected browser.
-5. Each browser reloads its current view using the shared selection.
+5. Each browser fetches the new selection and updates in place, without reloading the page.
+
+If the connection drops, for example when a phone sleeps or the server restarts, the page reconnects on its own and catches up. If you are part-way through filling in the form, a change from another device updates everything except what you have typed.
 
 This means multiple control pages can remain open at once. A verse change made from one browser is reflected in all the others as well as on the presentation screens.
 
@@ -230,6 +232,9 @@ For access outside your local network, use a trusted reverse proxy, VPN, or tunn
 | `templates/index.html` | Control interface for saving and navigating selections. |
 | `templates/display.html` | Reference-only presentation view and panel controls. |
 | `templates/expanded.html` | Bilingual verse presentation view and panel controls. |
+| `templates/partials/` | The parts of each page that update in place. |
+| `static/live.js` | Live-update connection shared by all three pages. |
+| `static/presentation.js` | Panel moving, resizing, and text fitting for both presentation views. |
 | `static/app.css` | Built stylesheet. Do not edit it by hand. |
 | `styles/app.css`, `tailwind.config.js` | Stylesheet source and Tailwind settings. |
 | `books.json` | English and Hindi Bible-book names. |

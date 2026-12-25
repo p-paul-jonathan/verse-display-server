@@ -28,26 +28,7 @@
 <body class="relative min-h-screen bg-page text-black font-inter dark:bg-page-dark dark:text-white
              px-4 pb-28 sm:px-8 lg:pb-8 transition-colors duration-500">
 
-  {% set field_class = "w-full h-10 rounded-[20px] border-0 bg-white pl-6 text-base font-semibold shadow-inset
-    text-black placeholder:font-normal placeholder:text-gray-500
-    focus:outline-none focus:ring-2 focus:ring-brand
-    disabled:cursor-not-allowed disabled:opacity-50
-    dark:bg-field-dark dark:text-white dark:placeholder:text-gray-400" %}
-  {% set list_class = "absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto rounded-xl border border-gray-300
-    bg-white py-1 text-black shadow-xl dark:border-gray-600 dark:bg-field-dark dark:text-white" %}
-  {% set option_class = "cursor-pointer px-6 py-2 text-base hover:bg-purple-600 hover:text-white" %}
-  {% set empty_class = "px-6 py-2 text-sm text-gray-500 dark:text-gray-400" %}
-  {% set button_class = "inline-flex min-h-[45px] items-center justify-center rounded-[15px] bg-brand px-4
-    font-semibold text-white shadow-drop transition hover:bg-purple-700 active:scale-95
-    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" %}
-  {% set heading_class = "text-center text-2xl font-semibold sm:text-3xl 2xl:text-4xl" %}
-
-  {% macro arrow() %}
-  <svg class="pointer-events-none absolute right-5 top-1/2 h-5 w-5 -translate-y-1/2" viewBox="0 0 20 20" fill="none"
-    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M10 2v16M3.5 11.5 10 18l6.5-6.5" />
-  </svg>
-  {% endmacro %}
+  {% from "partials/ui.html" import arrow, field_class, list_class, option_class, empty_class, button_class, heading_class %}
 
   <header class="flex items-center justify-center py-8 lg:h-[122px] lg:px-20 lg:py-0">
     <h1 class="whitespace-nowrap text-center text-[clamp(1rem,5.2vw,3rem)] font-bold lg:text-4xl 2xl:text-5xl">
@@ -148,89 +129,15 @@
             </div>
           </form>
 
-          {% if selection %}
-          <div class="mt-10 rounded-[10px] border-l-[7px] border-brand bg-tile px-4 py-4 text-center
-                      font-semibold shadow-drop dark:bg-tile-dark">
-            ✅ Current: {{ selection.book_en }} | {{ selection.book_hi }}
-            <span class="inline-block max-w-full break-words">{{ selection.chapter }}:{{ selection.verses }}</span>
-          </div>
+          <div id="current-panel">{% include "partials/current.html" %}</div>
 
-          <div class="mt-10 flex justify-center">
-            <a href="/display" target="_blank" class="{{ button_class }} w-[276px]">View Verse</a>
-          </div>
-          {% endif %}
-
-          {% if message %}
-          <p class="mt-7 text-center text-sm font-semibold
-                    {{ 'text-[#F80000]' if message.startswith('⚠️') else 'text-[#00AF17]' }}" role="status">
-            {{ message }}
-          </p>
-          {% endif %}
+          <p id="message" class="mt-7 text-center text-sm font-semibold text-[#00AF17] data-[error]:text-[#F80000]"
+            role="status" {% if error %}data-error{% endif %}>{{ message or "" }}</p>
         </div>
       </section>
 
       <!-- Expanded View Controls -->
-      {% if selection %}
-      <div class="my-12 h-px bg-black shadow-drop dark:bg-field-dark xl:my-4 xl:h-auto xl:w-px xl:dark:bg-white"
-        aria-hidden="true"></div>
-
-      <section class="flex flex-1 flex-col xl:px-6" aria-labelledby="expanded-heading">
-        <h2 id="expanded-heading" class="{{ heading_class }}">Expanded View Controls</h2>
-
-        <form method="POST" class="mt-12 2xl:mt-16">
-          <div class="mx-auto flex max-w-[460px] items-center justify-between gap-2">
-            <button type="submit" name="action" value="prev_verse" aria-label="Previous verse"
-              class="{{ button_class }} whitespace-nowrap sm:min-w-[111px]">&lt;&lt; Prev</button>
-
-            <div class="flex h-[103px] min-w-0 max-w-[159px] flex-1 flex-col items-center justify-center rounded-[10px]
-                        bg-tile shadow-inset dark:bg-field-dark">
-              <p class="whitespace-nowrap text-[11px] font-bold uppercase dark:text-[#A876DF]">Current Verse</p>
-              <p id="current-verse-value" class="text-4xl font-bold">
-                {{ selection.verse_array[selection.verse_array_index] }}
-              </p>
-            </div>
-
-            <button type="submit" name="action" value="next_verse" aria-label="Next verse"
-              class="{{ button_class }} whitespace-nowrap sm:min-w-[111px]">Next &gt;&gt;</button>
-          </div>
-
-          <!-- Select a specific verse -->
-          <div class="mx-auto mt-14 max-w-[390px] 2xl:mt-24">
-            <label for="verse-picker" class="mb-2 block font-semibold">Choose a Specific Verse</label>
-            <div class="relative" data-picker>
-              <input id="verse-picker" type="text" inputmode="numeric" role="combobox" aria-autocomplete="list"
-                aria-expanded="false" aria-haspopup="listbox" aria-controls="verse-options" autocomplete="off"
-                spellcheck="false" placeholder="Choose or search a verse"
-                value="{{ selection.verse_array[selection.verse_array_index] }}" class="{{ field_class }} pr-12" />
-              <input type="hidden" id="verse-selector" name="verse_index" value="{{ selection.verse_array_index }}" />
-              {{ arrow() }}
-              <ul id="verse-options" role="listbox" aria-label="Verses" class="{{ list_class }}" hidden>
-                <li id="verse-option-empty" role="option" aria-selected="false" data-value="" data-label="" tabindex="-1"
-                  class="{{ option_class }}">
-                  -- Choose a Verse --
-                </li>
-                {% for verse in selection.verse_array %}
-                <li id="verse-option-{{ loop.index }}" role="option" aria-selected="false" data-value="{{ loop.index0 }}"
-                  data-label="{{ verse }}" data-verse="{{ verse }}" tabindex="-1" class="{{ option_class }}">
-                  {{ verse }}
-                </li>
-                {% endfor %}
-                <li data-no-results role="option" aria-disabled="true" class="{{ empty_class }}" hidden>
-                  No matching verses found.
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <p id="verse-selector-message" class="mt-3 min-h-5 text-center text-sm font-semibold text-[#00AF17]"
-            role="status" aria-live="polite"></p>
-        </form>
-
-        <div class="mt-6 flex justify-center">
-          <a href="/expanded" target="_blank" class="{{ button_class }} w-[276px]">View Expanded Verse</a>
-        </div>
-      </section>
-      {% endif %}
+      <div id="expanded-panel" class="contents">{% include "partials/expanded_controls.html" %}</div>
     </div>
 
     <!-- History -->
@@ -238,23 +145,7 @@
                     dark:bg-card-dark sm:px-8 xl:order-first xl:px-5 xl:py-12 2xl:px-9" aria-labelledby="history-heading">
       <h2 id="history-heading" class="{{ heading_class }}">History</h2>
 
-      {% if history.verses %}
-      <ul class="mt-10 space-y-8 xl:mt-14 2xl:space-y-[43px]">
-        {% for item in history.verses %}
-        <li>
-          <button type="button" data-history-book="{{ item.book_en }}" data-history-chapter="{{ item.chapter }}"
-            data-history-verses="{{ item.verses }}" class="min-h-[83px] w-full rounded-[5px] bg-tile px-4 py-3 text-center font-semibold shadow-drop
-                   transition hover:bg-purple-100 active:scale-[0.98] focus-visible:outline focus-visible:outline-2
-                   focus-visible:outline-brand dark:bg-tile-dark dark:hover:bg-[#34215D]">
-            {{ item.book_en }} | {{ item.book_hi }}
-            <span class="ml-1 inline-block max-w-full break-words">{{ item.chapter }}:{{ item.verses }}</span>
-          </button>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="mt-10 text-center text-gray-500 dark:text-gray-400">Saved verses will appear here.</p>
-      {% endif %}
+      <div id="history-panel">{% include "partials/history.html" %}</div>
     </section>
   </main>
 
@@ -266,81 +157,8 @@
     <img src="{{ url_for('static', filename='moon.svg') }}" alt="" class="hidden h-7 dark:block" />
   </button>
 
+  <script src="{{ url_for('static', filename='live.js') }}"></script>
   <script>
-    // Preserve the user's position across normal POST/redirect-style page reloads.
-    // This is especially helpful when using the verse controls on a phone.
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-
-    const savedScrollPosition = sessionStorage.getItem('verse-display-scroll-y');
-    if (savedScrollPosition !== null) {
-      sessionStorage.removeItem('verse-display-scroll-y');
-      const scrollY = Number(savedScrollPosition);
-      requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, scrollY)));
-    }
-
-    let submitting = false;
-    window.addEventListener('pageshow', () => { submitting = false; });
-    document.querySelectorAll('form[method="POST"]').forEach((form) => {
-      form.addEventListener('submit', () => {
-        submitting = true;
-        sessionStorage.setItem('verse-display-scroll-y', String(window.scrollY));
-      });
-    });
-
-    // Selecting a verse posts to the index endpoint without reloading the page.
-    // The searchable verse picker uses the same combobox as Book and Chapter.
-    const verseSelector = document.getElementById('verse-selector');
-    const versePicker = document.getElementById('verse-picker');
-    if (verseSelector && versePicker) {
-      verseSelector.addEventListener('change', async () => {
-        const form = verseSelector.closest('form');
-        const verseOptions = document.getElementById('verse-options');
-        const selectedOption = Array.from(
-          verseOptions.querySelectorAll('[role="option"][data-verse]')
-        ).find(option => option.dataset.value === verseSelector.value);
-
-        if (!selectedOption) return;
-
-        const verseIndex = verseSelector.value;
-        const verseNumber = selectedOption.dataset.verse;
-        const message = document.getElementById('verse-selector-message');
-        const currentVerse = document.getElementById('current-verse-value');
-        const previousIndex = verseSelector.dataset.previousIndex ?? verseSelector.defaultValue;
-
-        const formData = new FormData(form);
-        formData.set('action', 'select_verse');
-        formData.set('verse_index', verseIndex);
-        formData.set('verse', verseNumber);
-
-        versePicker.disabled = true;
-        if (message) message.textContent = '';
-
-        try {
-          const response = await fetch(window.location.pathname, {
-            method: 'POST',
-            body: formData,
-            headers: {'X-Requested-With': 'XMLHttpRequest'}
-          });
-
-          if (!response.ok) throw new Error(`Request failed (${response.status})`);
-
-          verseSelector.dataset.previousIndex = verseIndex;
-          if (currentVerse) currentVerse.textContent = verseNumber;
-          if (message) message.textContent = `✓ Selected verse ${verseNumber}`;
-        } catch (error) {
-          console.error('Could not select verse:', error);
-          verseSelector.value = previousIndex;
-          const previousOption = Array.from(
-            verseOptions.querySelectorAll('[role="option"][data-verse]')
-          ).find(option => option.dataset.value === previousIndex);
-          if (previousOption) versePicker.value = previousOption.dataset.label;
-          if (message) message.textContent = 'Could not select this verse. Please try again.';
-        } finally {
-          versePicker.disabled = false;
-        }
-      });
-    }
-
     const verseLimits = {{ verse_limits | tojson }};
     const bookField = document.getElementById('book');
     const chapterField = document.getElementById('chapter');
@@ -385,8 +203,7 @@
       const hiddenInput = document.getElementById(hiddenId);
       const listbox = document.getElementById(listId);
 
-      // The verse picker is rendered only when a selection exists. A live
-      // update can therefore reload this page without those three elements.
+      // The verse picker is rendered only when a selection exists.
       if (!input || !hiddenInput || !listbox) return;
 
       const picker = input.closest('[data-picker]');
@@ -525,8 +342,10 @@
         if (option && !option.hasAttribute('data-no-results')) chooseOption(option);
       });
       // Capture so an open picker settles before a history tile fills the form.
-      document.addEventListener('click', (event) => {
-        if (isOpen && !picker.contains(event.target)) closePicker(true);
+      document.addEventListener('click', function closeOutside(event) {
+        // The verse picker is replaced on updates; drop the old one's listener.
+        if (!input.isConnected) document.removeEventListener('click', closeOutside, true);
+        else if (isOpen && !picker.contains(event.target)) closePicker(true);
       }, true);
     }
 
@@ -535,25 +354,145 @@
       option => Number(option.dataset.value) <= verseLimits[currentBook]?.length);
     setupPicker('verse-picker', 'verse-selector', 'verse-options');
 
-    // A history tile fills the Select Verse form and saves it.
-    document.querySelectorAll('[data-history-book]').forEach((tile) => {
-      tile.addEventListener('click', () => {
-        const {historyBook, historyChapter, historyVerses} = tile.dataset;
-        const bookOption = Array.from(document.querySelectorAll('#book-options [data-value]'))
-          .find(option => option.dataset.value === historyBook);
-        if (!bookOption) return;
+    // ---------- In-place updates ----------
 
-        // Order matters: changing the book or chapter clears the fields after it.
-        bookField.value = historyBook;
-        document.getElementById('book-picker').value = bookOption.dataset.label;
-        updateBook();
-        chapterField.value = historyChapter;
-        chapterPicker.value = historyChapter;
-        updateVerses();
-        versesField.value = historyVerses;
+    const bookPicker = document.getElementById('book-picker');
+    const verseForm = document.getElementById('verse-form');
+    const messageLine = document.getElementById('message');
+    const panels = Object.fromEntries(['current', 'expanded', 'history']
+      .map(name => [name, document.getElementById(`${name}-panel`)]));
+    const panelHtml = Object.fromEntries(Object.entries(panels)
+      .map(([name, panel]) => [name, panel.innerHTML]));
 
-        document.getElementById('verse-form').requestSubmit(document.getElementById('save-button'));
+    const selectionKey = selection =>
+      JSON.stringify([selection?.book_en ?? '', selection?.chapter ?? '', selection?.verses ?? '']);
+    const formKey = () => JSON.stringify([bookField.value, chapterField.value, versesField.value]);
+
+    // The selection on screen, and the form as last filled in by the app.
+    let shownSelection = formKey();
+    let filledForm = formKey();
+
+    function fillForm(selection) {
+      const book = selection?.book_en ?? '';
+      const bookOption = Array.from(document.querySelectorAll('#book-options [data-value]'))
+        .find(option => option.dataset.value === book);
+
+      // Order matters: changing the book or chapter clears the fields after it.
+      bookField.value = book;
+      bookPicker.value = bookOption?.dataset.label ?? '';
+      updateBook();
+      chapterField.value = selection?.chapter ?? '';
+      chapterPicker.value = chapterField.value;
+      updateVerses();
+      versesField.value = selection?.verses ?? '';
+      filledForm = formKey();
+    }
+
+    function showMessage(text, isError = false) {
+      messageLine.textContent = text;
+      messageLine.toggleAttribute('data-error', isError);
+    }
+
+    function renderPanel(name, markup) {
+      const panel = panels[name];
+      const focusedButton = panel.contains(document.activeElement) && document.activeElement.matches('button[id]')
+        ? document.activeElement.id : null;
+      panelHtml[name] = markup;
+      panel.innerHTML = markup;
+      if (name === 'expanded') setupPicker('verse-picker', 'verse-selector', 'verse-options');
+      if (focusedButton) document.getElementById(focusedButton)?.focus({preventScroll: true});
+    }
+
+    function applyState(state) {
+      for (const [name, markup] of Object.entries(state.panels)) {
+        if (panelHtml[name] !== markup) renderPanel(name, markup);
+      }
+      shownSelection = selectionKey(state.selection);
+    }
+
+    // Requests run one at a time, so quick taps on Next all count and an older
+    // response can never overwrite a newer one.
+    let queue = Promise.resolve();
+    function enqueue(task) {
+      queue = queue.then(task);
+      return queue;
+    }
+
+    function sendAction(formData) {
+      const action = formData.get('action');
+      const submittedForm = formKey();
+      return enqueue(async () => {
+        try {
+          const state = await fetchState({method: 'POST', body: formData});
+          applyState(state);
+          // Put a rejected verse choice back to the real one.
+          if (state.error) renderPanel('expanded', state.panels.expanded);
+          showMessage(state.message ?? '', state.error);
+          // Show the saved values, unless something else was typed meanwhile.
+          if (['submit', 'clear'].includes(action) && !state.error && formKey() === submittedForm) {
+            fillForm(state.selection);
+          }
+          return !state.error;
+        } catch (error) {
+          console.error(`Could not send ${action}:`, error);
+          renderPanel('expanded', panelHtml.expanded);
+          showMessage('⚠️ Could not reach the server. Please try again.', true);
+          return false;
+        }
       });
+    }
+
+    let refreshQueued = false;
+    function refresh() {
+      if (refreshQueued) return;
+      refreshQueued = true;
+      enqueue(async () => {
+        refreshQueued = false;
+        try {
+          const state = await fetchState();
+          const changed = selectionKey(state.selection) !== shownSelection;
+          applyState(state);
+          if (!changed) return;
+          showMessage('');
+          // Leave the form alone while someone is part-way through filling it in.
+          const editing = formKey() !== filledForm || verseForm.querySelector('[aria-expanded="true"]');
+          if (!editing) fillForm(state.selection);
+        } catch (error) {
+          console.error('Could not refresh:', error);
+        }
+      });
+    }
+
+    document.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const formData = new FormData(event.target);
+      formData.set('action', event.submitter?.value ?? 'submit');
+      sendAction(formData);
+    });
+
+    // Choosing a specific verse.
+    document.addEventListener('change', async (event) => {
+      if (event.target.id !== 'verse-selector') return;
+      const option = Array.from(document.querySelectorAll('#verse-options [data-verse]'))
+        .find(item => item.dataset.value === event.target.value);
+      if (!option) return;
+
+      const formData = new FormData();
+      formData.set('action', 'select_verse');
+      formData.set('verse', option.dataset.verse);
+      if (await sendAction(formData)) {
+        const status = document.getElementById('verse-selector-message');
+        if (status) status.textContent = `✓ Selected verse ${option.dataset.verse}`;
+      }
+    });
+
+    // A history tile fills the Select Verse form and saves it.
+    panels.history.addEventListener('click', (event) => {
+      const tile = event.target.closest('[data-history-book]');
+      if (!tile) return;
+      const {historyBook, historyChapter, historyVerses} = tile.dataset;
+      fillForm({book_en: historyBook, chapter: historyChapter, verses: historyVerses});
+      verseForm.requestSubmit(document.getElementById('save-button'));
     });
 
     const toggleBtn = document.getElementById('theme-toggle');
@@ -574,15 +513,7 @@
     });
 
     // Every browser viewing the controls receives the same update event.
-    const socketProtocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const socket = new WebSocket(`${socketProtocol}://${window.location.hostname}:{{ websocket_port }}`);
-
-    socket.addEventListener('message', (event) => {
-      // A reload after a POST can replay the previous selection. Always fetch with GET.
-      if (!submitting && JSON.parse(event.data).type === 'selection_updated') {
-        window.location.replace(window.location.href);
-      }
-    });
+    connectLiveUpdates({{ websocket_port }}, refresh);
   </script>
 
 </body>

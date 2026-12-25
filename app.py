@@ -1,5 +1,5 @@
 import re
-from flask import Flask, g, render_template, request
+from flask import Flask, g, jsonify, render_template, request
 from contextlib import closing
 from functools import lru_cache
 import asyncio
@@ -209,13 +209,13 @@ async def websocket_handler(websocket):
         )
 
 
-async def broadcast_selection_update():
-    """Tell every open interface to refresh its selection from the cache."""
+async def broadcast_selection_update(source):
+    """Tell every open interface to refresh; source is the page that made the change."""
     if not websocket_clients:
         app.logger.info("[websocket] No clients to notify")
         return
 
-    message = json.dumps({"type": "selection_updated"})
+    message = json.dumps({"type": "selection_updated", "source": source})
     clients = tuple(websocket_clients)
     app.logger.info("[websocket] Broadcasting selection update to %s client(s)", len(clients))
     results = await asyncio.gather(
@@ -228,11 +228,11 @@ async def broadcast_selection_update():
             app.logger.warning("[websocket] Dropped client after send failure: %s", result)
 
 
-def notify_selection_update():
+def notify_selection_update(source=None):
     """Schedule a browser update from Flask's request thread."""
     if websocket_loop and websocket_loop.is_running():
         app.logger.info("[websocket] Scheduling selection update")
-        asyncio.run_coroutine_threadsafe(broadcast_selection_update(), websocket_loop)
+        asyncio.run_coroutine_threadsafe(broadcast_selection_update(source), websocket_loop)
     else:
         app.logger.warning("[websocket] Selection changed before the WebSocket server was ready")
 
@@ -444,11 +444,17 @@ def select_verse(selection):
 
 # ---------- Routes ----------
 
+def wants_state():
+    """True when an open page asks for its live content rather than a full page."""
+    return request.headers.get("X-Requested-With") == "fetch"
+
+
 @app.route("/", methods=["GET", "POST"])
 def index():
     books = load_books()
     selection = load_selection()
     message = None
+    error = False
     history = load_history()
 
     if request.method == "POST":
@@ -472,9 +478,10 @@ def index():
                     action,
                     selection,
                 )
-                notify_selection_update()
+                notify_selection_update(request.headers.get("X-Client-Id"))
             except ValueError as e:
                 message = f"⚠️ {str(e)}"
+                error = True
                 app.logger.warning(
                     "[request:%s] Action %r rejected: %s",
                     g.request_id,
@@ -484,6 +491,19 @@ def index():
         else:
             app.logger.warning("[request:%s] Unknown action=%r", g.request_id, action)
 
+    if wants_state():
+        live = {"selection": selection, "history": history}
+        return jsonify(
+            selection=selection or None,
+            message=message,
+            error=error,
+            panels={
+                "current": render_template("partials/current.html", **live),
+                "expanded": render_template("partials/expanded_controls.html", **live),
+                "history": render_template("partials/history.html", **live),
+            },
+        )
+
     return render_template(
         "index.html",
         books=books,
@@ -491,6 +511,7 @@ def index():
         max_chapters=max(map(len, verse_limits().values())),
         selection=selection,
         message=message,
+        error=error,
         websocket_port=WEBSOCKET_PORT,
         history=history,
     )
@@ -499,6 +520,10 @@ def index():
 @app.route("/display")
 def display():
     selection = load_selection()
+
+    if wants_state():
+        return jsonify(html=render_template("partials/display.html", selection=selection))
+
     return render_template(
         "display.html",
         selection=selection,
@@ -514,6 +539,13 @@ def expanded():
         if selection and selection.get("verse_array")
         else None
     )
+
+    if wants_state():
+        return jsonify(html=render_template(
+            "partials/expanded.html",
+            selection=selection,
+            expanded_verse=expanded_verse,
+        ))
 
     return render_template(
         "expanded.html",

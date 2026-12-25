@@ -3,3 +3,41 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Movable, resizable panel on /display and /expanded. */
+.presentation-panel {
+  border: 2px solid transparent;
+  box-shadow: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.presentation-panel.is-adjusting {
+  border-color: #4ade80;
+  box-shadow: 0 0 14px 4px rgb(74 222 128 / 0.75);
+  cursor: grab;
+}
+
+.presentation-panel.is-dragging {
+  cursor: grabbing;
+}
+
+.resize-handle {
+  position: absolute;
+  z-index: 10;
+  touch-action: none;
+}
+
+.resize-handle-n, .resize-handle-s { left: 12px; right: 12px; height: 12px; }
+.resize-handle-e, .resize-handle-w { top: 12px; bottom: 12px; width: 12px; }
+.resize-handle-n { top: -6px; cursor: n-resize; }
+.resize-handle-s { bottom: -6px; cursor: s-resize; }
+.resize-handle-e { right: -6px; cursor: e-resize; }
+.resize-handle-w { left: -6px; cursor: w-resize; }
+.resize-handle-ne, .resize-handle-nw, .resize-handle-se, .resize-handle-sw {
+  width: 16px;
+  height: 16px;
+}
+.resize-handle-ne { top: -8px; right: -8px; cursor: ne-resize; }
+.resize-handle-nw { top: -8px; left: -8px; cursor: nw-resize; }
+.resize-handle-se { right: -8px; bottom: -8px; cursor: se-resize; }
+.resize-handle-sw { bottom: -8px; left: -8px; cursor: sw-resize; }

@@ -1,0 +1,21 @@
+{# Shared class lists and icons for the control page. #}
+{% set field_class = "w-full h-10 rounded-[20px] border-0 bg-white pl-6 text-base font-semibold shadow-inset
+  text-black placeholder:font-normal placeholder:text-gray-500
+  focus:outline-none focus:ring-2 focus:ring-brand
+  disabled:cursor-not-allowed disabled:opacity-50
+  dark:bg-field-dark dark:text-white dark:placeholder:text-gray-400" %}
+{% set list_class = "absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto rounded-xl border border-gray-300
+  bg-white py-1 text-black shadow-xl dark:border-gray-600 dark:bg-field-dark dark:text-white" %}
+{% set option_class = "cursor-pointer px-6 py-2 text-base hover:bg-purple-600 hover:text-white" %}
+{% set empty_class = "px-6 py-2 text-sm text-gray-500 dark:text-gray-400" %}
+{% set button_class = "inline-flex min-h-[45px] items-center justify-center rounded-[15px] bg-brand px-4
+  font-semibold text-white shadow-drop transition hover:bg-purple-700 active:scale-95
+  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" %}
+{% set heading_class = "text-center text-2xl font-semibold sm:text-3xl 2xl:text-4xl" %}
+
+{% macro arrow() %}
+<svg class="pointer-events-none absolute right-5 top-1/2 h-5 w-5 -translate-y-1/2" viewBox="0 0 20 20" fill="none"
+  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M10 2v16M3.5 11.5 10 18l6.5-6.5" />
+</svg>
+{% endmacro %}
