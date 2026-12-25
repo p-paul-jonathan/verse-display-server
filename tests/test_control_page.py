@@ -308,15 +308,10 @@ def test_theme_follows_the_device_until_changed(control):
     expect(html).not_to_have_class("dark")
 
 
-STEP_ROW = "#expanded-panel form > div:first-child"
-
-
 @pytest.mark.parametrize("width, beside", [(1440, True), (1280, True), (1279, False), (1024, False), (375, False)])
 def test_history_sits_beside_or_below_the_controls(control, server, width, beside):
     server.save("Psalms", "119", "1-3, 5-9, 11-15, 17-25, 30-45, 50-61, 70-85, 90-101")
     page = control(viewport={"width": width, "height": 900})
-    # Text that cannot wrap depends on the system's fonts; see the next test.
-    page.add_style_tag(content=f"h1, {STEP_ROW} * {{ font-size: 0.7rem !important }}")
     history = page.locator("#history-heading").bounding_box()
     form = page.locator("#select-heading").bounding_box()
     if beside:
@@ -326,10 +321,10 @@ def test_history_sits_beside_or_below_the_controls(control, server, width, besid
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "the page scrolls sideways"
 
 
-@pytest.mark.xfail(reason="Known bug: some text cannot wrap, so a wide system font makes phones scroll sideways")
-@pytest.mark.parametrize("wide", ["h1", STEP_ROW], ids=["title", "prev and next"])
-def test_phones_do_not_scroll_sideways_with_a_wide_font(control, server, wide):
+@pytest.mark.parametrize("width", [320, 375])
+def test_phones_do_not_scroll_sideways_with_a_wide_font(control, server, width):
     server.save("John", "3", "14-18")
-    page = control(viewport={"width": 375, "height": 900})
-    page.add_style_tag(content=f"{wide} {{ letter-spacing: 0.15em }}")
+    page = control(viewport={"width": width, "height": 900})
+    # Stands in for the wide fonts of some systems, used when the web font does not load.
+    page.add_style_tag(content="h1, #expanded-panel form * { letter-spacing: 0.15em }")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
