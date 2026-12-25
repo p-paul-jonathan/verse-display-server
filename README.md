@@ -247,6 +247,32 @@ venv/bin/python -m pip install -r requirements.txt
 venv/bin/python app.py
 ```
 
+### Running the tests
+
+| System | Command |
+| --- | --- |
+| macOS, Linux | `./test_suite.sh` |
+| Windows | `test_suite.bat`, or `.\test_suite.ps1` in PowerShell |
+
+The first run needs internet: it sets up a separate `venv-test` folder and downloads a test browser. The tests keep their data in temporary folders and use free ports, so they do not touch your saved verses or a running server.
+
+They cover the Bible data, saving and stepping through verses, history, live updates, the start scripts for your system, and all three pages in a real browser.
+
+Anything you add is passed to [pytest](https://docs.pytest.org/):
+
+```bash
+./test_suite.sh -m "not browser"
+./test_suite.sh tests/test_control_page.py --headed -n 0
+```
+
+If the browser cannot start on Linux because system libraries are missing, install them once:
+
+```bash
+sudo venv-test/bin/python -m playwright install-deps chromium
+```
+
+GitHub also runs the tests on Linux, macOS, and Windows for every pull request.
+
 ### Changing the styles
 
 The pages use a prebuilt stylesheet, so running the app does not need Node.js. After changing any Tailwind classes in `templates/` or `static/`, or editing `styles/app.css` or `tailwind.config.js`, rebuild it with Node.js installed and commit the result:
@@ -283,6 +309,9 @@ python -m ziglang cc -target x86_64-windows-gnu -Os -s -o init.exe launcher/init
 | `init.exe`, `init.bat`, `init.ps1`, `init.command`, `init.sh`, `init.desktop` | One-file launchers for Windows, macOS, and Linux. |
 | `launcher/init.c` | Source for `init.exe`. |
 | `requirements.txt` | Python dependencies. |
+| `tests/`, `pytest.ini`, `requirements-test.txt` | Tests, their settings, and their dependencies. |
+| `test_suite.sh`, `test_suite.bat`, `test_suite.ps1` | Run the tests on each system. |
+| `.github/workflows/tests.yml` | Runs the tests on every pull request. |
 | `tmp/verse_cache.json`, `tmp/history.json` | Current selection and history, created at runtime. |
 | `screenshots/` | Images used in this README. |
 

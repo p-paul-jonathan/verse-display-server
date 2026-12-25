@@ -23,15 +23,14 @@ function connectLiveUpdates(port, onUpdate) {
   let socket;
   let retryTimer;
   let retryDelay = 1000;
-  let hasConnected = false;
 
   function connect() {
     clearTimeout(retryTimer);
     socket = new WebSocket(`${protocol}://${window.location.hostname}:${port}`);
     socket.addEventListener('open', () => {
       retryDelay = 1000;
-      if (hasConnected) onUpdate();
-      hasConnected = true;
+      // Catch up on changes made while loading or disconnected.
+      onUpdate();
     });
     socket.addEventListener('message', (event) => {
       const update = JSON.parse(event.data);

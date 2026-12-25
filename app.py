@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import os
+import socket
 import sqlite3
 import threading
 import time
@@ -351,6 +352,10 @@ def submit_selection(books, history):
     if not selected_verses.strip():
         raise ValueError("Please enter a verse.")
 
+    for chunk in selected_verses.split(","):
+        if not re.fullmatch(r"\s*\d+\s*(-\s*\d+\s*)?", chunk):
+            raise ValueError("Enter verses like 1, 2-5, 10.")
+
     # Cap both ends before expanding ranges, even for direct form submissions.
     maximum = limits[int(selected_chapter) - 1]
 
@@ -426,16 +431,17 @@ def select_verse(selection):
     if not selected_verse:
         raise ValueError("Please select a verse.")
 
-    try:
-        selected_index = next(
-            index
-            for index, verse in enumerate(selection["verse_array"])
-            if str(verse) == selected_verse
-        )
-    except StopIteration:
+    matches = [
+        index
+        for index, verse in enumerate(selection["verse_array"])
+        if str(verse) == selected_verse
+    ]
+    if not matches:
         raise ValueError(f"Verse {selected_verse} is not in the current selection.")
 
-    selection["verse_array_index"] = selected_index
+    # A verse can be listed more than once, so prefer the place that was chosen.
+    selected_index = request.form.get("verse_index", type=int)
+    selection["verse_array_index"] = selected_index if selected_index in matches else matches[0]
 
     save_selection(selection)
 
@@ -555,6 +561,14 @@ def expanded():
     )
 
 
+def run_http_server(host):
+    """Run Flask on the given address."""
+    # Python looks up the computer's full network name at startup. Nothing here
+    # uses it, and the lookup can stall for a minute on some networks.
+    socket.getfqdn = lambda name="": name
+    app.run(host=host, port=APP_PORT, threaded=True, use_reloader=False)
+
+
 if __name__ == "__main__":
     threading.Thread(target=run_websocket_server, daemon=True).start()
-    app.run(host="0.0.0.0", port=APP_PORT, threaded=True, use_reloader=False)
+    run_http_server("0.0.0.0")

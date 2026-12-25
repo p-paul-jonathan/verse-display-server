@@ -10,11 +10,11 @@
     <div class="mx-auto flex max-w-[460px] items-center justify-between gap-2">
       <button type="submit" id="prev-button" name="action" value="prev_verse" aria-label="Previous verse"
         {% if selection.verse_array_index <= 0 %}disabled{% endif %}
-        class="{{ button_class }} whitespace-nowrap sm:min-w-[111px]">&lt;&lt; Prev</button>
+        class="{{ button_class }} sm:min-w-[111px]">&lt;&lt; Prev</button>
 
-      <div class="flex h-[103px] min-w-0 max-w-[159px] flex-1 flex-col items-center justify-center rounded-[10px]
+      <div class="flex h-[103px] max-w-[159px] flex-1 flex-col items-center justify-center rounded-[10px]
                   bg-tile shadow-inset dark:bg-field-dark">
-        <p class="whitespace-nowrap text-[11px] font-bold uppercase dark:text-[#A876DF]">Current Verse</p>
+        <p class="text-center text-[11px] font-bold uppercase dark:text-[#A876DF]">Current Verse</p>
         <p id="current-verse-value" class="text-4xl font-bold">
           {{ selection.verse_array[selection.verse_array_index] }}
         </p>
@@ -22,7 +22,7 @@
 
       <button type="submit" id="next-button" name="action" value="next_verse" aria-label="Next verse"
         {% if selection.verse_array_index >= selection.verse_array | length - 1 %}disabled{% endif %}
-        class="{{ button_class }} whitespace-nowrap sm:min-w-[111px]">Next &gt;&gt;</button>
+        class="{{ button_class }} sm:min-w-[111px]">Next &gt;&gt;</button>
     </div>
 
     <!-- Select a specific verse -->
@@ -58,7 +58,7 @@
   </form>
 
   <div class="mt-6 flex justify-center">
-    <a href="/expanded" target="_blank" class="{{ button_class }} w-[276px]">View Expanded Verse</a>
+    <a href="/expanded" target="_blank" class="{{ button_class }} w-full max-w-[276px]">View Expanded Verse</a>
   </div>
 </section>
 {% endif %}

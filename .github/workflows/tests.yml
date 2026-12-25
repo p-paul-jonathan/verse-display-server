@@ -1,0 +1,40 @@
+# Runs the test suite on every pull request, using the same scripts as contributors.
+name: Tests
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push replaces the run for the previous one.
+concurrency:
+  group: tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Linux, os: ubuntu-latest, python: "3.15", command: ./test_suite.sh}
+          - {name: Linux (oldest Python), os: ubuntu-latest, python: "3.10", command: ./test_suite.sh}
+          # Apple silicon machines (macos-latest, macos-15) are often unavailable, and
+          # GitHub cancels jobs that wait 15 minutes. Intel ones are a separate pool.
+          - {name: macOS, os: macos-15-intel, python: "3.15", command: ./test_suite.sh}
+          - {name: Windows, os: windows-latest, python: "3.15", command: .\test_suite.ps1}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Run the tests
+        run: ${{ matrix.command }}
