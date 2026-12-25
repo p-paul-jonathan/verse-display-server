@@ -279,6 +279,21 @@ def test_the_page_reports_a_lost_server_and_recovers(new_page, own_server):
     expect(verse(page)).to_have_text("15", timeout=20000)
 
 
+@pytest.mark.xfail(reason="Known bug: a change made while the page is still loading is missed")
+def test_a_change_while_the_page_loads_is_not_missed(new_context, server):
+    server.save("John", "3", "16")
+    page = new_context().new_page()
+
+    def change_then_continue(route):
+        # The page has its verse by now, but no live connection yet.
+        server.save("Genesis", "1", "1")
+        route.continue_()
+
+    page.route("**/live.js", change_then_continue)
+    page.goto(server.url)
+    expect(page.locator("#current-panel")).to_contain_text("Genesis", timeout=2000)
+
+
 # ---------- Layout and theme ----------
 
 def test_theme_follows_the_device_until_changed(control):
@@ -295,6 +310,8 @@ def test_theme_follows_the_device_until_changed(control):
 def test_history_sits_beside_or_below_the_controls(control, server, width, beside):
     server.save("Psalms", "119", "1-3, 5-9, 11-15, 17-25, 30-45, 50-61, 70-85, 90-101")
     page = control(viewport={"width": width, "height": 900})
+    # The title's width depends on the system's fonts; see the next test.
+    page.add_style_tag(content="h1 { font-size: 1rem !important }")
     history = page.locator("#history-heading").bounding_box()
     form = page.locator("#select-heading").bounding_box()
     if beside:
@@ -302,3 +319,10 @@ def test_history_sits_beside_or_below_the_controls(control, server, width, besid
     else:
         assert history["y"] > form["y"] + 300
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "the page scrolls sideways"
+
+
+@pytest.mark.xfail(reason="Known bug: the title does not wrap, so a wide system font makes phones scroll sideways")
+def test_the_title_fits_a_phone_with_a_wide_font(control):
+    page = control(viewport={"width": 375, "height": 900})
+    page.add_style_tag(content="h1 { letter-spacing: 0.1em }")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

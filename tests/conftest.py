@@ -68,6 +68,18 @@ def own_server(tmp_path):
 
 # ---------- Browser ----------
 
+# Counts live connections, so tests can wait for one to open.
+COUNT_CONNECTIONS = """
+  window.liveConnections = 0;
+  window.WebSocket = class extends WebSocket {
+    constructor(...options) {
+      super(...options);
+      this.addEventListener('open', () => { window.liveConnections += 1; });
+    }
+  };
+"""
+
+
 @pytest.fixture
 def new_page(new_context):
     """Open pages in separate browsers, and fail on any script error."""
@@ -78,10 +90,11 @@ def new_page(new_context):
         context = new_context(**options)
         # The web font is optional. Blocking it keeps the tests offline.
         context.route(lambda address: "//127.0.0.1:" not in address, lambda route: route.abort())
+        context.add_init_script(COUNT_CONNECTIONS)
         page = context.new_page()
         page.on("pageerror", lambda error: errors.append(f"{url}: {error}"))
-        with page.expect_websocket():
-            page.goto(url)
+        page.goto(url)
+        page.wait_for_function("window.liveConnections > 0")
         return page
 
     yield open_page
