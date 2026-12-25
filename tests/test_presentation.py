@@ -41,15 +41,16 @@ def assert_box(panel, **expected):
     assert {key: box[key] for key in expected} == pytest.approx(expected, abs=1.5)
 
 
-def text_overflow(panel):
-    """How far, in pixels, any text sticks out of the panel."""
-    return panel.evaluate("""panel => {
+def expect_text_to_fit(page, panel):
+    """Wait for the text to be inside the panel; it is resized a moment after the panel."""
+    page.wait_for_function("""panel => {
       const outer = panel.getBoundingClientRect();
-      return Math.max(...[...panel.querySelectorAll('[data-fit-text]')].flatMap(element => {
+      return [...panel.querySelectorAll('[data-fit-text]')].every(element => {
         const inner = element.getBoundingClientRect();
-        return [outer.left - inner.left, outer.top - inner.top, inner.right - outer.right, inner.bottom - outer.bottom];
-      }));
-    }""")
+        return inner.left >= outer.left - 1 && inner.right <= outer.right + 1
+          && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+      });
+    }""", arg=panel.element_handle(), timeout=5000)
 
 
 # ---------- Content ----------
@@ -185,13 +186,13 @@ def test_text_shrinks_to_fit_and_grows_back(show, server):
     normal = text.evaluate(size)
     resize(page, panel, "se", (-700, -400))
     page.wait_for_function("size => parseFloat(document.querySelector('[data-fit-text]').style.fontSize) < size", arg=normal)
-    assert text_overflow(panel) <= 1
+    expect_text_to_fit(page, panel)
     resize(page, panel, "se", (700, 400))
     page.wait_for_function("size => parseFloat(document.querySelector('[data-fit-text]').style.fontSize) === size", arg=normal)
 
 
 def test_the_longest_verse_fits(show, server):
-    _, panel = show("/expanded")
+    page, panel = show("/expanded")
     server.save("Esther", "8", "9")
     expect(panel).to_contain_text("Esther")
-    assert text_overflow(panel) <= 1
+    expect_text_to_fit(page, panel)
