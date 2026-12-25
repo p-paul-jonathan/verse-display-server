@@ -20,35 +20,26 @@ The included Bible data is NASB for English and HIRV for Hindi.
 
 ## Quick start
 
-### macOS or Linux
+Install [Python 3.10 or newer](https://www.python.org/downloads/) once. On Windows, tick **Add python.exe to PATH** in the installer. Then open the one file for your system, from the file explorer or a terminal:
 
-From the project directory, run:
+| System | File |
+| --- | --- |
+| Windows | `init.exe` (or `init.bat`) |
+| macOS | `init.command` |
+| Linux | `init.sh` |
 
-```bash
-./init.sh
-```
+Keep the file inside the project folder. The first run needs internet: it creates a Python virtual environment and installs the dependencies. Later runs skip that and work offline. Each run starts both the Flask app and its companion WebSocket server.
 
-The script creates a Python virtual environment on first use, installs the dependencies, and starts both the Flask app and its companion WebSocket server.
+When the window says **Ready!**, open [http://localhost:5050](http://localhost:5050).
 
-Open [http://localhost:5050](http://localhost:5050).
+If the project was downloaded as a ZIP, the system may warn about the file the first time because it is not signed:
 
-### Windows
-
-Use either:
-
-```bat
-init.bat
-```
-
-or PowerShell:
-
-```powershell
-.\init.ps1
-```
+- **Windows:** choose **More info**, then **Run anyway**.
+- **macOS:** open **System Settings > Privacy & Security** and choose **Open Anyway**.
 
 ### Stop the server
 
-Press `Ctrl+C` in the terminal that is running the server.
+Press `Ctrl+C` in the window that is running the server, or close the window.
 
 > Do not start this project with `flask run`. Start it with one of the scripts above or `python app.py`; otherwise the WebSocket server will not start.
 
@@ -186,7 +177,7 @@ Typical output looks like this:
 
 ### Page does not update live
 
-1. Confirm you started the app with `./init.sh`, `init.bat`, `init.ps1`, or `python app.py`—not `flask run`.
+1. Confirm you started the app with one of the `init` files or `python app.py`—not `flask run`.
 2. Confirm the terminal prints `[websocket] Listening on ws://0.0.0.0:5051`.
 3. Confirm every display device can reach port `5051` as well as port `5050`.
 4. Open the browser developer console and look for WebSocket connection errors.
@@ -218,6 +209,15 @@ The pages use a prebuilt stylesheet, so running the app does not need Node.js. A
 npx tailwindcss@3.4.17 -i styles/app.css -o static/app.css --minify
 ```
 
+## Rebuilding init.exe
+
+`init.exe` only runs the `init.bat` beside it, so changes to `init.bat` need no rebuild. If `launcher/init.c` changes, rebuild it on any system with [Zig](https://pypi.org/project/ziglang/):
+
+```bash
+pip install ziglang
+python -m ziglang cc -target x86_64-windows-gnu -Os -s -o init.exe launcher/init.c
+```
+
 ## Network and remote access notes
 
 This project is designed primarily for trusted local networks. It has no authentication or access control, so do not expose it directly to the public internet.
@@ -240,6 +240,8 @@ For access outside your local network, use a trusted reverse proxy, VPN, or tunn
 | `books.json` | English and Hindi Bible-book names. |
 | `bibles/NASB.sqlite` | English NASB Bible database. |
 | `bibles/HIRV.sqlite` | Hindi HIRV Bible database. |
+| `init.exe`, `init.bat`, `init.command`, `init.sh` | One-file launchers for Windows, macOS, and Linux. |
+| `launcher/init.c` | Source for `init.exe`. |
 | `requirements.txt` | Python dependencies. |
 | `tmp/verse_cache.json` | Current saved selection, created at runtime. |
 
