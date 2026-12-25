@@ -163,6 +163,19 @@ def test_choosing_a_verse_outside_the_selection(act, save, verse, message):
     assert current_verse(state) == 15
 
 
+@pytest.mark.parametrize("index, expected", [
+    ("2", 2),
+    ("0", 0),
+    # Not a place where verse 16 is, for example because the selection has changed since.
+    ("1", 0), ("9", 0), ("-1", 0), ("x", 0), ("", 0),
+])
+def test_choosing_a_repeated_verse(act, save, index, expected):
+    save(verses="16,17,16")
+    act("next_verse")
+    state = act("select_verse", verse="16", verse_index=index)
+    assert state["selection"]["verse_array_index"] == expected
+
+
 def test_choosing_a_verse_with_nothing_saved(act):
     assert act("select_verse", verse="1")["message"] == "⚠️ No verse selection available."
 

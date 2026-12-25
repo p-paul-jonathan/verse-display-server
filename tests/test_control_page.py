@@ -234,14 +234,14 @@ def test_choose_a_specific_verse(control, server):
     expect(verse(page)).to_have_text("18")
 
 
-@pytest.mark.xfail(reason="Known bug: choosing a repeated verse goes to its first place in the list")
 def test_choose_the_second_of_a_repeated_verse(control, server):
     server.save("John", "3", "16,17,16")
     page = control()
     page.click("#verse-picker")
     page.locator("#verse-option-3").click()
     expect(page.locator("#verse-selector-message")).to_have_text("✓ Selected verse 16")
-    expect(page.locator("#next-button")).to_be_disabled(timeout=1000)
+    expect(page.locator("#next-button")).to_be_disabled()
+    expect(page.locator("#prev-button")).to_be_enabled()
 
 
 # ---------- Staying in sync ----------

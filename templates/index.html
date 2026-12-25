@@ -480,6 +480,7 @@
       const formData = new FormData();
       formData.set('action', 'select_verse');
       formData.set('verse', option.dataset.verse);
+      formData.set('verse_index', option.dataset.value);
       if (await sendAction(formData)) {
         const status = document.getElementById('verse-selector-message');
         if (status) status.textContent = `✓ Selected verse ${option.dataset.verse}`;

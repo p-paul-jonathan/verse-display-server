@@ -431,16 +431,17 @@ def select_verse(selection):
     if not selected_verse:
         raise ValueError("Please select a verse.")
 
-    try:
-        selected_index = next(
-            index
-            for index, verse in enumerate(selection["verse_array"])
-            if str(verse) == selected_verse
-        )
-    except StopIteration:
+    matches = [
+        index
+        for index, verse in enumerate(selection["verse_array"])
+        if str(verse) == selected_verse
+    ]
+    if not matches:
         raise ValueError(f"Verse {selected_verse} is not in the current selection.")
 
-    selection["verse_array_index"] = selected_index
+    # A verse can be listed more than once, so prefer the place that was chosen.
+    selected_index = request.form.get("verse_index", type=int)
+    selection["verse_array_index"] = selected_index if selected_index in matches else matches[0]
 
     save_selection(selection)
 
