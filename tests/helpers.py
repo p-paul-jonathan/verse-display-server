@@ -75,6 +75,11 @@ class LiveServer:
             self.process.kill()
             self.process.wait()
             self.process = None
+            # On Windows the server itself can outlive the process started here by a moment.
+            wait_until(
+                lambda: not (is_listening(self.port) or is_listening(self.websocket_port)),
+                lambda: "The server did not stop",
+            )
 
     def log(self):
         return self.log_path.read_text(encoding="utf-8", errors="replace")
