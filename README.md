@@ -7,6 +7,7 @@ Every open browser stays in sync. Save a new reference, clear it, or change the 
 ## What it does
 
 - Select a book, chapter, and one or more verses on the control page.
+- Reload a recent selection with one click from the History panel.
 - Display the selected reference in English and Hindi at `/display`.
 - Display the current selected verse in Hindi and English at `/expanded`.
 - Step backward, forward, or jump to any verse in a multi-verse selection.

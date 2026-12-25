@@ -16,7 +16,7 @@ from websockets.asyncio.server import serve
 app = Flask(__name__)
 app.logger.setLevel(logging.INFO)
 
-HISTORY_LIMIT = 10
+HISTORY_LIMIT = 5
 
 BOOKS_PATH = os.path.join(app.root_path, "books.json")
 CACHE_PATH = os.path.join(app.root_path, "tmp", "verse_cache.json")
