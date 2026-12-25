@@ -279,8 +279,10 @@ def test_the_page_reports_a_lost_server_and_recovers(new_page, own_server):
     expect(verse(page)).to_have_text("15", timeout=20000)
 
 
-@pytest.mark.xfail(reason="Known bug: a change made while the page is still loading is missed")
-def test_a_change_while_the_page_loads_is_not_missed(new_context, server):
+@pytest.mark.parametrize("path, content", [
+    ("", "#current-panel"), ("/display", "#display-content"), ("/expanded", "#expanded-content"),
+])
+def test_a_change_while_the_page_loads_is_not_missed(new_context, server, path, content):
     server.save("John", "3", "16")
     page = new_context().new_page()
 
@@ -290,8 +292,8 @@ def test_a_change_while_the_page_loads_is_not_missed(new_context, server):
         route.continue_()
 
     page.route("**/live.js", change_then_continue)
-    page.goto(server.url)
-    expect(page.locator("#current-panel")).to_contain_text("Genesis", timeout=2000)
+    page.goto(server.url + path)
+    expect(page.locator(content)).to_contain_text("Genesis")
 
 
 # ---------- Layout and theme ----------
