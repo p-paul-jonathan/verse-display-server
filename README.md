@@ -271,6 +271,8 @@ If the browser cannot start on Linux because system libraries are missing, insta
 sudo venv-test/bin/python -m playwright install-deps chromium
 ```
 
+GitHub also runs the tests on Linux, macOS, and Windows for every pull request.
+
 ### Changing the styles
 
 The pages use a prebuilt stylesheet, so running the app does not need Node.js. After changing any Tailwind classes in `templates/` or `static/`, or editing `styles/app.css` or `tailwind.config.js`, rebuild it with Node.js installed and commit the result:
@@ -309,6 +311,7 @@ python -m ziglang cc -target x86_64-windows-gnu -Os -s -o init.exe launcher/init
 | `requirements.txt` | Python dependencies. |
 | `tests/`, `pytest.ini`, `requirements-test.txt` | Tests, their settings, and their dependencies. |
 | `test_suite.sh`, `test_suite.bat`, `test_suite.ps1` | Run the tests on each system. |
+| `.github/workflows/tests.yml` | Runs the tests on every pull request. |
 | `tmp/verse_cache.json`, `tmp/history.json` | Current selection and history, created at runtime. |
 | `screenshots/` | Images used in this README. |
 
