@@ -1,0 +1,12 @@
+{% from "partials/ui.html" import button_class %}
+{% if selection %}
+<div class="mt-10 rounded-[10px] border-l-[7px] border-brand bg-tile px-4 py-4 text-center
+            font-semibold shadow-drop dark:bg-tile-dark">
+  ✅ Current: {{ selection.book_en }} | {{ selection.book_hi }}
+  <span class="inline-block max-w-full break-words">{{ selection.chapter }}:{{ selection.verses }}</span>
+</div>
+
+<div class="mt-10 flex justify-center">
+  <a href="/display" target="_blank" class="{{ button_class }} w-[276px]">View Verse</a>
+</div>
+{% endif %}

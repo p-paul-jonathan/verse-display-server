@@ -1,89 +1,101 @@
 # ✝️ Verse Display Server
 
-Verse Display Server is a local web app for choosing Bible verses and presenting them in English and Hindi. It is designed for a control device and one or more projector, TV, or browser displays on the same network.
+Choose a Bible verse on your phone or laptop and show it in English and Hindi on a projector, TV, or any other screen on the same network.
 
-Every open browser stays in sync. Save a new reference, clear it, or change the active verse on the control page, and the home page, reference display, and expanded bilingual display update immediately through WebSockets.
+Verse Display Server runs on one computer. Every open page stays in sync: save a reference, clear it, or move to the next verse, and all the screens change immediately, without reloading.
 
-## What it does
+![Control page with history, verse selection, and expanded view controls](./screenshots/control-light.png)
 
-- Select a book, chapter, and one or more verses on the control page.
-- Display the selected reference in English and Hindi at `/display`.
-- Display the current selected verse in Hindi and English at `/expanded`.
-- Step backward, forward, or jump to any verse in a multi-verse selection.
-- Keep all connected browsers synchronized in real time.
-- Move and resize both presentation panels directly in the browser.
-- Persist the current Bible selection locally between server restarts.
-- Print detailed request and WebSocket diagnostics in the server terminal.
+![Expanded view showing John 3:16 in Hindi and English](./screenshots/expanded-verse.png)
 
-The included Bible data is NASB for English and HIRV for Hindi.
+## Contents
+
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Open the app](#open-the-app)
+- [Using the control page](#using-the-control-page)
+- [Presentation pages](#presentation-pages)
+- [Configuration](#configuration)
+- [Troubleshooting](#troubleshooting)
+- [How live updates work](#how-live-updates-work)
+- [Development](#development)
+- [Network and remote access](#network-and-remote-access)
+
+## Features
+
+- **One file to start:** open one file on Windows, macOS, or Linux; it sets everything up on the first run.
+- **Bilingual:** book names and verse text in English (NASB) and Hindi (HIRV).
+- **Quick selection:** search for a book and chapter, then enter single verses, lists, or ranges.
+- **History:** bring back any of the last five selections with one click.
+- **Verse by verse:** step through a selection with Prev and Next, or jump straight to a verse.
+- **Live sync:** every control page and screen updates in place, and reconnects by itself after a dropped connection.
+- **Adjustable screens:** move and resize the verse panel in the browser; the text shrinks to fit.
+- **Phone friendly:** the control page works on phones and desktops, in light and dark mode.
+- **Works offline:** after the first run, no internet connection is needed.
 
 ## Quick start
 
-### macOS or Linux
+Install [Python 3.10 or newer](https://www.python.org/downloads/) once. On Windows, tick **Add python.exe to PATH** in the installer. Then open the one file for your system, from the file explorer or a terminal:
 
-From the project directory, run:
+| System | File |
+| --- | --- |
+| Windows | `init.exe` |
+| macOS | `init.command` |
+| Linux | `init.sh` (choose **Run as a program**), or `init.desktop` |
 
-```bash
-./init.sh
-```
+Keep the file inside the project folder. On Windows, `init.bat` does the same job if `init.exe` is blocked. The first run needs internet: it creates a Python virtual environment and installs the dependencies. Later runs skip that and work offline. Each run starts both the Flask app and its companion WebSocket server.
 
-The script creates a Python virtual environment on first use, installs the dependencies, and starts both the Flask app and its companion WebSocket server.
+When the window says **Ready!**, open [http://localhost:5050](http://localhost:5050).
 
-Open [http://localhost:5050](http://localhost:5050).
+If the project was downloaded as a ZIP, the system may warn about the file the first time because it is not signed:
 
-### Windows
+- **Windows:** choose **More info**, then **Run anyway**.
+- **macOS:** open **System Settings > Privacy & Security** and choose **Open Anyway**.
 
-Use either:
-
-```bat
-init.bat
-```
-
-or PowerShell:
-
-```powershell
-.\init.ps1
-```
+On Linux, right-click `init.sh` and choose **Run as a program**. `init.desktop` starts the same script with a double-click on desktops that allow it, such as KDE Plasma, Cinnamon, and Xfce. If asked, choose to trust or allow launching it. GNOME's file manager opens desktop entries as text, so use `init.sh` there.
 
 ### Stop the server
 
-Press `Ctrl+C` in the terminal that is running the server.
+Press `Ctrl+C` in the window that is running the server, or close the window.
 
 > Do not start this project with `flask run`. Start it with one of the scripts above or `python app.py`; otherwise the WebSocket server will not start.
 
 ## Open the app
 
-The default HTTP app port is `5050`. The WebSocket port is `5051`.
+| Page | Address | Purpose |
+| --- | --- | --- |
+| Control page | [http://localhost:5050/](http://localhost:5050/) | Choose, clear, and step through verses. |
+| Reference display | [http://localhost:5050/display](http://localhost:5050/display) | Shows the reference in large text. |
+| Expanded view | [http://localhost:5050/expanded](http://localhost:5050/expanded) | Shows the current verse in Hindi and English. |
 
-| URL | Purpose |
-| --- | --- |
-| [http://localhost:5050/](http://localhost:5050/) | Control page: choose, clear, and navigate verses. |
-| [http://localhost:5050/display](http://localhost:5050/display) | Large reference-only presentation view. |
-| [http://localhost:5050/expanded](http://localhost:5050/expanded) | Bilingual current-verse presentation view. |
+### Use other devices
 
-Open the presentation URLs in a second browser window, a projector computer, or any device on the same local network. The app binds to all local network interfaces, so another device can use your computer's LAN address instead of `localhost`, for example:
+To open the pages on a phone, projector computer, or TV on the same network, replace `localhost` with the IP address of the computer running the server. For example:
 
 ```text
 http://192.168.1.18:5050/expanded
 ```
 
-Both ports must be reachable from display devices:
+To find that address:
 
-- `5050` for the web pages
-- `5051` for real-time updates
+- **Windows:** run `ipconfig` and look for **IPv4 Address**.
+- **macOS:** open **System Settings > Network**, choose your connection, and open **Details**.
+- **Linux:** run `hostname -I`.
 
-If a display page opens but does not update live, check that port `5051` is not blocked by a firewall or network rule.
+The other devices need to reach both ports: `5050` for the pages and `5051` for live updates. If your firewall asks, allow access on private networks.
 
 ## Using the control page
 
-### Choose a reference
+### Choose a verse
 
-1. Pick or search for a Bible book.
-2. Pick or search for a chapter.
-3. Enter one or more verse numbers.
+<img src="./screenshots/book-search.png" alt="Searching for a book by typing john" width="420">
+
+1. Choose a book. Type part of its English or Hindi name to search.
+2. Choose a chapter.
+3. Enter one or more verses. The label shows how many the chapter has.
 4. Select **Save**.
 
-Verse input supports individual verses, comma-separated groups, and ranges. For example:
+You can enter single verses, lists, and ranges:
 
 ```text
 1
@@ -91,57 +103,57 @@ Verse input supports individual verses, comma-separated groups, and ranges. For 
 1-5, 9, 12-14
 ```
 
-The saved selection appears beneath the form. The **View Verse** and **View Expanded Verse** links open the presentation pages in a new tab.
+A number above the chapter's last verse is lowered to the last verse.
 
-### Navigate a multi-verse selection
+**View Verse** opens the reference display in a new tab, and **View Expanded Verse** opens the expanded view.
 
-When a selection contains more than one verse, the expanded controls appear on the control page.
+### Step through verses
 
-- **Previous** moves to the prior selected verse.
-- **Next** moves to the next selected verse.
-- **Choose a specific verse** jumps directly to a verse in the saved selection.
+**Expanded View Controls** choose which verse of the selection is on the expanded view:
 
-Navigation stops at the first and last selected verse; it does not wrap around.
+- **Prev** and **Next** move one verse at a time. They are disabled at the first and last verse.
+- **Choose a Specific Verse** jumps straight to a verse.
 
-### Clear the selection
+### Reuse a recent selection
 
-Select **Clear** to remove the current selection. Every connected presentation page clears immediately.
+**History** lists the last five selections, newest first. Select one to fill in the form and save it again in one step.
 
-## Presentation controls
+### Clear the screens
 
-Both `/display` and `/expanded` use a movable, resizable presentation panel. The panel includes all of the content for that view, including the reference in the expanded view.
+**Clear** removes the current selection and blanks every presentation page. History is kept.
 
-### Show adjustment mode
+### Phone layout and dark mode
 
-Hold **Alt** on Windows/Linux or **Option** on macOS.
+On narrower screens, History moves below the controls. The sun or moon button switches between light and dark mode, and each browser remembers its choice. Until you choose, the page follows the device's setting.
 
-While the key is held, the panel shows a bright green outline and glow. The outline disappears as soon as the key is released, keeping the presentation clean.
+![Control page in dark mode](./screenshots/control-dark.png)
 
-### Move the panel
+<p>
+  <img src="./screenshots/phone-light.png" alt="Control page on a phone in light mode" width="280">
+  <img src="./screenshots/phone-dark.png" alt="Control page on a phone in dark mode" width="280">
+</p>
 
-Hold **Alt/Option**, then drag anywhere inside the panel. The panel stays within the browser viewport.
+## Presentation pages
 
-### Resize the panel
+The reference display shows the whole selected reference:
 
-Drag any edge or any corner of the panel. It can be resized from all eight directions.
+![Reference display showing John 3:14-18](./screenshots/reference-display.png)
 
-The panel size and position are saved in that browser's local storage, so they survive page reloads and live verse updates. `/display` and `/expanded` retain their own independent layouts.
+The expanded view shows the text of the current verse in both languages, as pictured at the top of this page.
 
-### Automatic text sizing
+### Move and resize the panel
 
-Text uses its normal large display size whenever it fits. If the panel is made smaller, the text scales down proportionally until all of the verse and reference content fits inside the panel. It recalculates when you resize the panel, resize the browser window, or receive a live content update.
+Everything on a presentation page sits in one panel that you can fit to your screen. You need a mouse and keyboard on that device.
 
-## Real-time updates
+- **See the edges:** hold **Alt** (Windows and Linux) or **Option** (macOS). A green outline appears until you release the key.
+- **Move:** hold **Alt/Option** and drag anywhere inside the panel.
+- **Resize:** drag any edge or corner.
 
-The app uses the Python [`websockets`](https://websockets.readthedocs.io/) library alongside Flask.
+![Expanded view with the green panel outline showing](./screenshots/expanded-adjusting.png)
 
-1. A browser opens `/`, `/display`, or `/expanded`.
-2. The page connects to the shared WebSocket server on port `5051`.
-3. A successful selection action saves the new state to `tmp/verse_cache.json`.
-4. The server broadcasts a `selection_updated` event to every connected browser.
-5. Each browser reloads its current view using the shared selection.
+![Reference display with the green panel outline showing](./screenshots/display-adjusting.png)
 
-This means multiple control pages can remain open at once. A verse change made from one browser is reflected in all the others as well as on the presentation screens.
+If the text no longer fits, it shrinks until it does. Each browser remembers the panel's size and position, separately for the two pages.
 
 ## Configuration
 
@@ -159,20 +171,51 @@ For example, on macOS/Linux:
 PORT=8080 WEBSOCKET_PORT=8081 ./init.sh
 ```
 
-Then open `http://localhost:8080`; browsers will connect to WebSocket port `8081` automatically.
+On Windows, in Command Prompt:
 
-## Terminal logs and troubleshooting
+```bat
+set PORT=8080
+set WEBSOCKET_PORT=8081
+init.bat
+```
 
-The server writes verbose, Rails-style diagnostics to the terminal. Logs include:
+Then open `http://localhost:8080`. The pages find the WebSocket port by themselves.
 
-- A short request ID
-- HTTP method, URL, client IP address, and submitted parameters
-- Selection action and outcome
-- Response status, response size, and duration
-- Full tracebacks for unhandled request errors
-- WebSocket startup, browser connections, disconnections, broadcasts, and send failures
+To keep more than five history entries, raise `HISTORY_LIMIT` in `app.py`.
 
-Typical output looks like this:
+## Troubleshooting
+
+### A page opens but does not update live
+
+1. Start the app with one of the `init` files or `python app.py`, not `flask run`.
+2. Check that the server window shows `[websocket] Listening on ws://0.0.0.0:5051`.
+3. Check that the device can reach port `5051` as well as `5050`. A firewall often blocks one of them.
+4. Look for WebSocket errors in the browser's developer console.
+
+### Another device cannot open the pages
+
+Check that both devices are on the same network, and that the firewall on the server computer allows ports `5050` and `5051`. Some guest Wi-Fi networks stop devices from reaching each other.
+
+### The port is already in use
+
+The server may already be running in another window. Close it, or choose [different ports](#configuration).
+
+### The expanded view is empty
+
+Save a selection on the control page first.
+
+### Reset the panel layout
+
+Clear the site data for the app in that browser, or run these in its developer console and reload the page:
+
+```javascript
+localStorage.removeItem('expanded-verse-layout-v2');
+localStorage.removeItem('verse-display-layout-v1');
+```
+
+### Read the server log
+
+The server window logs each request with a short ID, its form values, the result, and the time taken. It also logs WebSocket connections and updates, and full tracebacks for errors:
 
 ```text
 [request:abc12345] Started POST / from 127.0.0.1 parameters={'form': {'action': ['submit'], ...}}
@@ -181,39 +224,47 @@ Typical output looks like this:
 [request:abc12345] Completed 200 OK / in 8.4ms (12345 bytes)
 ```
 
-### Page does not update live
+## How live updates work
 
-1. Confirm you started the app with `./init.sh`, `init.bat`, `init.ps1`, or `python app.py`—not `flask run`.
-2. Confirm the terminal prints `[websocket] Listening on ws://0.0.0.0:5051`.
-3. Confirm every display device can reach port `5051` as well as port `5050`.
-4. Open the browser developer console and look for WebSocket connection errors.
+Flask serves the pages, and a [`websockets`](https://websockets.readthedocs.io/) server runs beside it on its own port.
 
-### A control action does not work
+1. Each open page connects to the WebSocket server.
+2. An action on the control page saves the new selection to `tmp/verse_cache.json`.
+3. The server sends a `selection_updated` event to every connected page.
+4. Each page fetches the new content and swaps it in without reloading.
 
-Check the terminal output for the request ID and any `[request:...]` warning or traceback. The submitted form parameters and the action outcome are logged together.
+If the connection drops, for example when a phone sleeps or the server restarts, the page reconnects on its own and catches up. If you are part-way through filling in the form, a change from another device updates everything except what you have typed.
 
-### The panel layout needs to be reset
+The current selection and history are stored in `tmp/`, so they survive a restart.
 
-Panel position and size are stored per browser in local storage. Clear the site data for the app in that browser, or remove the following keys through the browser console:
+## Development
 
-```javascript
-localStorage.removeItem('expanded-verse-layout-v2');
-localStorage.removeItem('verse-display-layout-v1');
+To run the app without a launcher, on macOS or Linux:
+
+```bash
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
+venv/bin/python app.py
 ```
 
-Reload the relevant presentation page afterward.
+### Changing the styles
 
-### No verses appear in the expanded view
+The pages use a prebuilt stylesheet, so running the app does not need Node.js. After changing any Tailwind classes in `templates/` or `static/`, or editing `styles/app.css` or `tailwind.config.js`, rebuild it with Node.js installed and commit the result:
 
-Save a selection from the control page first. The expanded view requires a current selection and a current verse within that selection.
+```bash
+npx tailwindcss@3.4.17 -i styles/app.css -o static/app.css --minify
+```
 
-## Network and remote access notes
+### Rebuilding init.exe
 
-This project is designed primarily for trusted local networks. It has no authentication or access control, so do not expose it directly to the public internet.
+`init.exe` only runs the `init.bat` beside it, so changes to `init.bat` need no rebuild. If `launcher/init.c` changes, rebuild it on any system with [Zig](https://pypi.org/project/ziglang/):
 
-For access outside your local network, use a trusted reverse proxy, VPN, or tunnel that forwards both the HTTP port and the WebSocket port. When serving the app over HTTPS, the WebSocket connection must also be proxied as secure WebSocket (`wss`) traffic; browsers will not allow a secure page to connect to an insecure `ws` endpoint.
+```bash
+pip install ziglang
+python -m ziglang cc -target x86_64-windows-gnu -Os -s -o init.exe launcher/init.c
+```
 
-## Project structure
+### Project structure
 
 | Path | Purpose |
 | --- | --- |
@@ -221,34 +272,22 @@ For access outside your local network, use a trusted reverse proxy, VPN, or tunn
 | `templates/index.html` | Control interface for saving and navigating selections. |
 | `templates/display.html` | Reference-only presentation view and panel controls. |
 | `templates/expanded.html` | Bilingual verse presentation view and panel controls. |
+| `templates/partials/` | The parts of each page that update in place. |
+| `static/live.js` | Live-update connection shared by all three pages. |
+| `static/presentation.js` | Panel moving, resizing, and text fitting for both presentation views. |
+| `static/app.css` | Built stylesheet. Do not edit it by hand. |
+| `styles/app.css`, `tailwind.config.js` | Stylesheet source and Tailwind settings. |
 | `books.json` | English and Hindi Bible-book names. |
 | `bibles/NASB.sqlite` | English NASB Bible database. |
 | `bibles/HIRV.sqlite` | Hindi HIRV Bible database. |
+| `init.exe`, `init.bat`, `init.ps1`, `init.command`, `init.sh`, `init.desktop` | One-file launchers for Windows, macOS, and Linux. |
+| `launcher/init.c` | Source for `init.exe`. |
 | `requirements.txt` | Python dependencies. |
-| `tmp/verse_cache.json` | Current saved selection, created at runtime. |
+| `tmp/verse_cache.json`, `tmp/history.json` | Current selection and history, created at runtime. |
+| `screenshots/` | Images used in this README. |
 
-## Screenshots
+## Network and remote access
 
-### Selection and expanded controls
+This project is designed primarily for trusted local networks. It has no authentication or access control, so do not expose it directly to the public internet.
 
-![Selection form and expanded view controls](./screenshots/current-controls.png)
-
-### Expanded bilingual verse
-
-![Expanded bilingual verse display](./screenshots/expanded-verse.png)
-
-### Reference display
-
-![Large reference display](./screenshots/reference-display.png)
-
-### Expanded view adjustment mode
-
-Hold Alt/Option to reveal the movable and resizable panel outline around the bilingual verse display.
-
-![Expanded view in adjustment mode](./screenshots/expanded-adjusting.png)
-
-### Reference display adjustment mode
-
-The reference display has the same adjustment controls.
-
-![Reference display in adjustment mode](./screenshots/display-adjusting.png)
+For access outside your local network, use a trusted reverse proxy, VPN, or tunnel that forwards both the HTTP port and the WebSocket port. When serving the app over HTTPS, the WebSocket connection must also be proxied as secure WebSocket (`wss`) traffic; browsers will not allow a secure page to connect to an insecure `ws` endpoint.

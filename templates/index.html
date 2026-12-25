@@ -6,10 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Verse Display Server</title>
 
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- Loaded without blocking, so the page still renders at once when offline. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+    media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}" />
   <script>
-    tailwind.config = {darkMode: 'class'};
-
     if (
       localStorage.theme === 'dark' ||
       (!('theme' in localStorage) &&
@@ -22,360 +25,140 @@
   </script>
 </head>
 
-<body
-  class="min-h-screen flex flex-col items-center justify-center lg:flex-row lg:items-center lg:justify-center lg:gap-5 lg:flex-wrap bg-gradient-to-br from-gray-100 to-gray-200 text-gray-900 dark:from-gray-900 dark:to-gray-800 dark:text-gray-100 transition-colors duration-500">
+<body class="relative min-h-screen bg-page text-black font-inter dark:bg-page-dark dark:text-white
+             px-4 pb-28 sm:px-8 lg:pb-8 transition-colors duration-500">
 
-  <div
-    class="w-full max-w-md sm:max-w-lg mx-4 bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-5 sm:p-8 transition-colors duration-500">
+  {% from "partials/ui.html" import arrow, field_class, list_class, option_class, empty_class, button_class, heading_class %}
 
-    <h2 class="text-2xl sm:text-3xl font-bold text-center mb-6 sm:mb-8">
-      📖 Verse Display Server
-    </h2>
+  <header class="flex items-center justify-center py-8 lg:h-[122px] lg:px-20 lg:py-0">
+    <h1 class="whitespace-nowrap text-center text-[clamp(1rem,5.2vw,3rem)] font-bold lg:text-4xl 2xl:text-5xl">
+      Verse Display Server Control Panel
+    </h1>
+  </header>
 
-    <form method="POST" class="space-y-4 sm:space-y-5">
+  <main class="mx-auto grid max-w-xl gap-8 xl:max-w-[1820px] xl:min-h-[calc(100vh-154px)]
+               xl:grid-cols-[minmax(0,471fr)_minmax(0,1307fr)] 2xl:gap-11">
 
-      <!-- Book -->
-      <div>
-        <label for="book-picker" class="block text-sm font-semibold mb-2">Book</label>
-        <div class="relative" data-picker>
-          <input id="book-picker" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
-            aria-haspopup="listbox" aria-controls="book-options" autocomplete="off" spellcheck="false"
-            placeholder="Choose or search a book"
-            value="{% if selection and selection.book_en %}{{ selection.book_en }} | {{ selection.book_hi }}{% endif %}"
-            class="disabled:opacity-50 disabled:cursor-not-allowed w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
-                   px-3 py-2 pr-10 shadow-md
-                   focus:ring-2 focus:ring-purple-500 focus:border-purple-500
-                   text-gray-800 dark:text-gray-100 dark:bg-gray-800
-                   placeholder:text-gray-500 dark:placeholder:text-gray-400" />
-          <input type="hidden" id="book" name="book" value="{% if selection %}{{ selection.book_en }}{% endif %}" />
-          <svg
-            class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500 dark:text-gray-300"
-            viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd"
-              d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z"
-              clip-rule="evenodd" />
-          </svg>
-          <ul id="book-options" role="listbox" aria-label="Books" class="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto
-                   rounded-xl border border-gray-300 dark:border-gray-600
-                   bg-white dark:bg-gray-800 py-1 text-gray-800 dark:text-gray-100 shadow-xl" hidden>
-            <li id="book-option-empty" role="option" aria-selected="false" data-value="" data-label="" tabindex="-1"
-              class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
-              -- Choose a Book --
-            </li>
-            {% for book in books %}
-            <li id="book-option-{{ loop.index }}" role="option" aria-selected="false" data-value="{{ book.english }}"
-              data-label="{{ book.english }} | {{ book.hindi }}" tabindex="-1"
-              class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
-              {{ book.english }} | {{ book.hindi }}
-            </li>
-            {% endfor %}
-            <li data-no-results role="option" aria-disabled="true"
-              class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400" hidden>
-              No matching books found.
-            </li>
-          </ul>
+    <div class="flex flex-col rounded-[10px] bg-white px-5 py-10 shadow-drop transition-colors duration-500
+                dark:bg-card-dark sm:px-8 xl:flex-row xl:px-0 xl:py-12">
+
+      <!-- Select Verse -->
+      <section class="flex-1 xl:px-6" aria-labelledby="select-heading">
+        <h2 id="select-heading" class="{{ heading_class }}">Select Verse</h2>
+
+        <div class="mx-auto mt-10 max-w-[390px] xl:mt-14">
+          <form method="POST" id="verse-form" class="space-y-8">
+
+            <!-- Book -->
+            <div>
+              <label for="book-picker" class="mb-2 block font-semibold">Book</label>
+              <div class="relative" data-picker>
+                <input id="book-picker" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                  aria-haspopup="listbox" aria-controls="book-options" autocomplete="off" spellcheck="false"
+                  placeholder="Choose or search a book"
+                  value="{% if selection and selection.book_en %}{{ selection.book_en }} | {{ selection.book_hi }}{% endif %}"
+                  class="{{ field_class }} pr-12" />
+                <input type="hidden" id="book" name="book" value="{% if selection %}{{ selection.book_en }}{% endif %}" />
+                {{ arrow() }}
+                <ul id="book-options" role="listbox" aria-label="Books" class="{{ list_class }}" hidden>
+                  <li id="book-option-empty" role="option" aria-selected="false" data-value="" data-label="" tabindex="-1"
+                    class="{{ option_class }}">
+                    -- Choose a Book --
+                  </li>
+                  {% for book in books %}
+                  <li id="book-option-{{ loop.index }}" role="option" aria-selected="false" data-value="{{ book.english }}"
+                    data-label="{{ book.english }} | {{ book.hindi }}" tabindex="-1" class="{{ option_class }}">
+                    {{ book.english }} | {{ book.hindi }}
+                  </li>
+                  {% endfor %}
+                  <li data-no-results role="option" aria-disabled="true" class="{{ empty_class }}" hidden>
+                    No matching books found.
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Chapter -->
+            <div>
+              <label for="chapter-picker" class="mb-2 block font-semibold">Chapter</label>
+              <div class="relative" data-picker>
+                <input id="chapter-picker" disabled type="text" inputmode="numeric" role="combobox"
+                  aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-controls="chapter-options"
+                  autocomplete="off" spellcheck="false" placeholder="Choose or search a chapter"
+                  value="{% if selection and selection.chapter %}{{ selection.chapter }}{% endif %}"
+                  class="{{ field_class }} pr-12" />
+                <input type="hidden" id="chapter" name="chapter"
+                  value="{% if selection %}{{ selection.chapter }}{% endif %}" />
+                {{ arrow() }}
+                <ul id="chapter-options" role="listbox" aria-label="Chapters" class="{{ list_class }}" hidden>
+                  <li id="chapter-option-empty" role="option" aria-selected="false" data-value="" data-label=""
+                    tabindex="-1" class="{{ option_class }}">
+                    -- Choose Chapter --
+                  </li>
+                  {% for i in range(1, max_chapters + 1) %}
+                  <li id="chapter-option-{{ i }}" role="option" aria-selected="false" data-value="{{ i }}"
+                    data-label="{{ i }}" tabindex="-1" class="{{ option_class }}">
+                    {{ i }}
+                  </li>
+                  {% endfor %}
+                  <li data-no-results role="option" aria-disabled="true" class="{{ empty_class }}" hidden>
+                    No matching chapters found.
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Verses -->
+            <div>
+              <label for="verses" class="mb-2 block font-semibold">Verse(s) <span id="verse-limit" class="font-normal"></span></label>
+              <input type="text" id="verses" disabled name="verses" inputmode="numeric" pattern="[0-9,\-\s]*"
+                placeholder="e.g. 1, 2-5, 10" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                value="{% if selection %}{{ selection.verses }}{% endif %}" class="{{ field_class }} pr-6" />
+            </div>
+
+            <!-- Actions -->
+            <div class="flex justify-between">
+              <button type="submit" id="save-button" name="action" value="submit" class="{{ button_class }} min-w-[111px]">
+                Save
+              </button>
+              <button type="submit" name="action" value="clear" formnovalidate class="inline-flex min-h-[45px] min-w-[111px] items-center justify-center rounded-[15px] border
+                       border-[#FF0000] bg-white px-4 font-semibold text-[#F80000] shadow-drop transition
+                       hover:bg-red-50 active:scale-95 dark:bg-card-dark dark:hover:bg-red-900/20">
+                Clear
+              </button>
+            </div>
+          </form>
+
+          <div id="current-panel">{% include "partials/current.html" %}</div>
+
+          <p id="message" class="mt-7 text-center text-sm font-semibold text-[#00AF17] data-[error]:text-[#F80000]"
+            role="status" {% if error %}data-error{% endif %}>{{ message or "" }}</p>
         </div>
-      </div>
+      </section>
 
-      <!-- Chapter -->
-      <div>
-        <label for="chapter-picker" class="block text-sm font-semibold mb-2">Chapter</label>
-        <div class="relative" data-picker>
-          <input id="chapter-picker" disabled type="text" inputmode="numeric" role="combobox" aria-autocomplete="list"
-            aria-expanded="false" aria-haspopup="listbox" aria-controls="chapter-options" autocomplete="off"
-            spellcheck="false" placeholder="Choose or search a chapter"
-            value="{% if selection and selection.chapter %}{{ selection.chapter }}{% endif %}" class="disabled:opacity-50 disabled:cursor-not-allowed w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
-                   px-3 py-2 pr-10 shadow-md
-                   focus:ring-2 focus:ring-purple-500 focus:border-purple-500
-                   text-gray-800 dark:text-gray-100 dark:bg-gray-800
-                   placeholder:text-gray-500 dark:placeholder:text-gray-400" />
-          <input type="hidden" id="chapter" name="chapter"
-            value="{% if selection %}{{ selection.chapter }}{% endif %}" />
-          <svg
-            class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500 dark:text-gray-300"
-            viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd"
-              d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z"
-              clip-rule="evenodd" />
-          </svg>
-          <ul id="chapter-options" role="listbox" aria-label="Chapters" class="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto
-                   rounded-xl border border-gray-300 dark:border-gray-600
-                   bg-white dark:bg-gray-800 py-1 text-gray-800 dark:text-gray-100 shadow-xl" hidden>
-            <li id="chapter-option-empty" role="option" aria-selected="false" data-value="" data-label="" tabindex="-1"
-              class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
-              -- Choose Chapter --
-            </li>
-            {% for i in range(1, max_chapters + 1) %}
-            <li id="chapter-option-{{ i }}" role="option" aria-selected="false" data-value="{{ i }}"
-              data-label="{{ i }}" tabindex="-1"
-              class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
-              {{ i }}
-            </li>
-            {% endfor %}
-            <li data-no-results role="option" aria-disabled="true"
-              class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400" hidden>
-              No matching chapters found.
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <p class="text-xs text-gray-500 dark:text-gray-400">
-        Tip: Type a few letters or a chapter number, then click a result.
-      </p>
-
-      <!-- Verses -->
-      <div>
-        <label for="verses" class="block text-sm font-semibold mb-2">Verse(s) <span id="verse-limit" class="font-normal text-sm"></span></label>
-        <input type="text" id="verses" disabled name="verses" inputmode="numeric" pattern="[0-9,\-\s]*"
-          placeholder="e.g. 1, 2-5, 10" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-          value="{% if selection %}{{ selection.verses }}{% endif %}" class="disabled:opacity-50 disabled:cursor-not-allowed w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
-                 px-3 py-2 shadow-md
-                 focus:ring-2 focus:ring-purple-500 focus:border-purple-500
-                 text-gray-800 dark:text-gray-100 dark:bg-gray-800" />
-      </div>
-
-      <!-- Actions -->
-      <div class="pt-4 flex flex-col sm:flex-row gap-3 sm:justify-between">
-        <button type="submit" name="action" value="submit" class="w-full sm:w-auto px-6 py-3 bg-purple-600 hover:bg-purple-700
-                 text-white font-semibold rounded-xl shadow-md
-                 transition-all duration-200 hover:scale-[1.02]">
-          Save
-        </button>
-
-        <button type="submit" name="action" value="clear" formnovalidate class="w-full sm:w-auto px-6 py-3 border border-red-500
-                 text-red-600 dark:text-red-400
-                 hover:bg-red-50 dark:hover:bg-red-900/20
-                 font-semibold rounded-xl transition-all duration-200 hover:scale-[1.02]">
-          Clear
-        </button>
-      </div>
-    </form>
-
-    {% if selection %}
-    <div class="mt-6 sm:mt-8 p-3 sm:p-4 rounded-xl bg-purple-50 dark:bg-purple-900/30
-                  border-l-4 border-purple-500 text-center text-base sm:text-lg
-                  font-medium shadow-sm">
-      ✅ Current:
-      <strong class="text-gray-900 dark:text-gray-100">
-        {{ selection.book_en }} | {{ selection.book_hi }}
-      </strong>
-      {{ selection.chapter }}:{{ selection.verses }}
+      <!-- Expanded View Controls -->
+      <div id="expanded-panel" class="contents">{% include "partials/expanded_controls.html" %}</div>
     </div>
 
-    <div class="mt-5 sm:mt-6 flex justify-center px-2">
-      <a href="/display" target="_blank" class="inline-block w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4
-                 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600
-                 hover:from-blue-600 hover:to-purple-600
-                 text-white text-base sm:text-lg font-bold text-center
-                 shadow-[0_0_20px_rgba(147,51,234,0.4)]
-                 hover:shadow-[0_0_30px_rgba(99,102,241,0.6)]
-                 transition-all duration-300 hover:scale-105 active:scale-95">
-        📖 View Verse
-      </a>
-    </div>
-    {% endif %}
+    <!-- History -->
+    <section class="rounded-[10px] bg-white px-5 py-10 shadow-drop transition-colors duration-500
+                    dark:bg-card-dark sm:px-8 xl:order-first xl:px-5 xl:py-12 2xl:px-9" aria-labelledby="history-heading">
+      <h2 id="history-heading" class="{{ heading_class }}">History</h2>
 
-    {% if message %}
-    <div class="mt-5 text-center text-green-600 dark:text-green-400 font-semibold">
-      {{ message }}
-    </div>
-    {% endif %}
-  </div>
+      <div id="history-panel">{% include "partials/history.html" %}</div>
+    </section>
+  </main>
 
-  <!--Expanded Verse Controls-->
-  {% if selection %}
-  <div class="w-full max-w-md sm:max-w-lg mx-4 bg-white dark:bg-gray-900
-              rounded-2xl shadow-xl p-5 sm:p-8 transition-colors duration-500 mt-5 lg:mt-0">
-
-    <h3 class="text-xl sm:text-2xl font-bold text-center mb-6 sm:mb-8
-               text-gray-900 dark:text-white">
-      Expanded View Controls
-    </h3>
-
-    <form method="POST" class="space-y-5">
-
-      <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-4 items-center">
-
-        <!-- Previous Verse -->
-        <button type="submit" name="action" value="prev_verse" class="w-full px-5 py-3 bg-purple-600 hover:bg-purple-700
-                 text-white font-semibold rounded-xl shadow-md
-                 transition-all duration-200 hover:scale-[1.02]
-                 active:scale-95 flex items-center justify-center gap-2">
-          <span>&laquo;</span>
-          Previous
-        </button>
-
-        <!-- Current Verse -->
-        <div class="text-center px-4 py-3 rounded-xl
-                    bg-purple-50 dark:bg-gray-800
-                    border border-purple-100 dark:border-gray-700
-                    sm:min-w-[130px]">
-          <p class="text-xs uppercase tracking-wider font-semibold
-                    text-purple-600 dark:text-purple-400 mb-1">
-            Current Verse
-          </p>
-          <p id="current-verse-value" class="text-xl font-bold text-gray-900 dark:text-white">
-            {{ selection.verse_array[selection.verse_array_index] if selection else "—" }}
-          </p>
-        </div>
-
-        <!-- Next Verse -->
-        <button type="submit" name="action" value="next_verse" class="w-full px-5 py-3 bg-purple-600 hover:bg-purple-700
-                 text-white font-semibold rounded-xl shadow-md
-                 transition-all duration-200 hover:scale-[1.02]
-                 active:scale-95 flex items-center justify-center gap-2">
-          Next
-          <span>&raquo;</span>
-        </button>
-
-      </div>
-
-      <!-- Select a specific verse -->
-      <div class="pt-2">
-        <label for="verse-picker" class="block text-sm font-semibold mb-2">Choose a specific verse</label>
-        <div class="relative" data-picker>
-          <input id="verse-picker" type="text" inputmode="numeric" role="combobox" aria-autocomplete="list"
-            aria-expanded="false" aria-haspopup="listbox" aria-controls="verse-options" autocomplete="off"
-            spellcheck="false" placeholder="Choose or search a verse"
-            value="{{ selection.verse_array[selection.verse_array_index] }}" class="disabled:opacity-50 disabled:cursor-not-allowed w-full text-base rounded-xl border border-gray-300 dark:border-gray-600
-                   px-3 py-2 pr-10 shadow-md
-                   focus:ring-2 focus:ring-purple-500 focus:border-purple-500
-                   text-gray-800 dark:text-gray-100 dark:bg-gray-800
-                   placeholder:text-gray-500 dark:placeholder:text-gray-400" />
-          <input type="hidden" id="verse-selector" name="verse_index"
-            value="{{ selection.verse_array_index }}" />
-          <svg
-            class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500 dark:text-gray-300"
-            viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd"
-              d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z"
-              clip-rule="evenodd" />
-          </svg>
-          <ul id="verse-options" role="listbox" aria-label="Verses" class="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto
-                   rounded-xl border border-gray-300 dark:border-gray-600
-                   bg-white dark:bg-gray-800 py-1 text-gray-800 dark:text-gray-100 shadow-xl" hidden>
-            <li id="verse-option-empty" role="option" aria-selected="false" data-value="" data-label="" tabindex="-1"
-              class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
-              -- Choose a Verse --
-            </li>
-            {% for verse in selection.verse_array %}
-            <li id="verse-option-{{ loop.index }}" role="option" aria-selected="false"
-              data-value="{{ loop.index0 }}" data-label="{{ verse }}" data-verse="{{ verse }}" tabindex="-1"
-              class="cursor-pointer px-3 py-2 text-base hover:bg-purple-600 hover:text-white">
-              {{ verse }}
-            </li>
-            {% endfor %}
-            <li data-no-results role="option" aria-disabled="true"
-              class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400" hidden>
-              No matching verses found.
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <p id="verse-selector-message" class="text-sm text-center text-green-600 dark:text-green-400" role="status" aria-live="polite"></p>
-
-    </form>
-
-
-    <div class="mt-5 sm:mt-6 flex justify-center px-2">
-      <a href="/expanded" target="_blank" class="inline-block w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4
-                 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600
-                 hover:from-blue-600 hover:to-purple-600
-                 text-white text-base sm:text-lg font-bold text-center
-                 shadow-[0_0_20px_rgba(147,51,234,0.4)]
-                 hover:shadow-[0_0_30px_rgba(99,102,241,0.6)]
-                 transition-all duration-300 hover:scale-105 active:scale-95">
-        📖 View Expanded Verse
-      </a>
-    </div>
-  </div>
-  {% endif %}
-
-  <!-- Theme Toggle -->
-  <button id="theme-toggle" class="fixed bottom-4 right-4 sm:bottom-6 sm:left-6 sm:right-auto
-           p-3 rounded-full bg-gray-200 dark:bg-gray-700
-           text-gray-800 dark:text-gray-100 text-3xl
-           shadow-lg hover:scale-110 transition-all duration-200" title="Toggle Dark Mode">
-    🌙
+  <!-- Theme Toggle: top right on desktop, below the cards on phones -->
+  <button type="button" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode" class="absolute bottom-6 left-4 flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-drop
+           transition hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand
+           dark:bg-card-dark sm:left-8 lg:bottom-auto lg:left-auto lg:right-8 lg:top-9 lg:h-[50px] lg:w-[50px] 2xl:right-24">
+    <img src="{{ url_for('static', filename='sun.svg') }}" alt="" class="h-9 w-9 dark:hidden" />
+    <img src="{{ url_for('static', filename='moon.svg') }}" alt="" class="hidden h-7 dark:block" />
   </button>
 
+  <script src="{{ url_for('static', filename='live.js') }}"></script>
   <script>
-    // Preserve the user's position across normal POST/redirect-style page reloads.
-    // This is especially helpful when using the verse controls on a phone.
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-
-    const savedScrollPosition = sessionStorage.getItem('verse-display-scroll-y');
-    if (savedScrollPosition !== null) {
-      sessionStorage.removeItem('verse-display-scroll-y');
-      const scrollY = Number(savedScrollPosition);
-      requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, scrollY)));
-    }
-
-    let submitting = false;
-    window.addEventListener('pageshow', () => { submitting = false; });
-    document.querySelectorAll('form[method="POST"]').forEach((form) => {
-      form.addEventListener('submit', () => {
-        submitting = true;
-        sessionStorage.setItem('verse-display-scroll-y', String(window.scrollY));
-      });
-    });
-
-    // Selecting a verse posts to the index endpoint without reloading the page.
-    // The searchable verse picker uses the same combobox as Book and Chapter.
-    const verseSelector = document.getElementById('verse-selector');
-    const versePicker = document.getElementById('verse-picker');
-    if (verseSelector && versePicker) {
-      verseSelector.addEventListener('change', async () => {
-        const form = verseSelector.closest('form');
-        const verseOptions = document.getElementById('verse-options');
-        const selectedOption = Array.from(
-          verseOptions.querySelectorAll('[role="option"][data-verse]')
-        ).find(option => option.dataset.value === verseSelector.value);
-
-        if (!selectedOption) return;
-
-        const verseIndex = verseSelector.value;
-        const verseNumber = selectedOption.dataset.verse;
-        const message = document.getElementById('verse-selector-message');
-        const currentVerse = document.getElementById('current-verse-value');
-        const previousIndex = verseSelector.dataset.previousIndex ?? verseSelector.defaultValue;
-
-        const formData = new FormData(form);
-        formData.set('action', 'select_verse');
-        formData.set('verse_index', verseIndex);
-        formData.set('verse', verseNumber);
-
-        versePicker.disabled = true;
-        if (message) message.textContent = '';
-
-        try {
-          const response = await fetch(window.location.pathname, {
-            method: 'POST',
-            body: formData,
-            headers: {'X-Requested-With': 'XMLHttpRequest'}
-          });
-
-          if (!response.ok) throw new Error(`Request failed (${response.status})`);
-
-          verseSelector.dataset.previousIndex = verseIndex;
-          if (currentVerse) currentVerse.textContent = verseNumber;
-          if (message) message.textContent = `✓ Selected verse ${verseNumber}`;
-        } catch (error) {
-          console.error('Could not select verse:', error);
-          verseSelector.value = previousIndex;
-          const previousOption = Array.from(
-            verseOptions.querySelectorAll('[role="option"][data-verse]')
-          ).find(option => option.dataset.value === previousIndex);
-          if (previousOption) versePicker.value = previousOption.dataset.label;
-          if (message) message.textContent = 'Could not select this verse. Please try again.';
-        } finally {
-          versePicker.disabled = false;
-        }
-      });
-    }
-
     const verseLimits = {{ verse_limits | tojson }};
     const bookField = document.getElementById('book');
     const chapterField = document.getElementById('chapter');
@@ -420,8 +203,7 @@
       const hiddenInput = document.getElementById(hiddenId);
       const listbox = document.getElementById(listId);
 
-      // The verse picker is rendered only when a selection exists. A live
-      // update can therefore reload this page without those three elements.
+      // The verse picker is rendered only when a selection exists.
       if (!input || !hiddenInput || !listbox) return;
 
       const picker = input.closest('[data-picker]');
@@ -559,15 +341,159 @@
         const option = event.target.closest('[role="option"]');
         if (option && !option.hasAttribute('data-no-results')) chooseOption(option);
       });
-      document.addEventListener('click', (event) => {
-        if (isOpen && !picker.contains(event.target)) closePicker(true);
-      });
+      // Capture so an open picker settles before a history tile fills the form.
+      document.addEventListener('click', function closeOutside(event) {
+        // The verse picker is replaced on updates; drop the old one's listener.
+        if (!input.isConnected) document.removeEventListener('click', closeOutside, true);
+        else if (isOpen && !picker.contains(event.target)) closePicker(true);
+      }, true);
     }
 
     setupPicker('book-picker', 'book', 'book-options');
     setupPicker('chapter-picker', 'chapter', 'chapter-options',
       option => Number(option.dataset.value) <= verseLimits[currentBook]?.length);
     setupPicker('verse-picker', 'verse-selector', 'verse-options');
+
+    // ---------- In-place updates ----------
+
+    const bookPicker = document.getElementById('book-picker');
+    const verseForm = document.getElementById('verse-form');
+    const messageLine = document.getElementById('message');
+    const panels = Object.fromEntries(['current', 'expanded', 'history']
+      .map(name => [name, document.getElementById(`${name}-panel`)]));
+    const panelHtml = Object.fromEntries(Object.entries(panels)
+      .map(([name, panel]) => [name, panel.innerHTML]));
+
+    const selectionKey = selection =>
+      JSON.stringify([selection?.book_en ?? '', selection?.chapter ?? '', selection?.verses ?? '']);
+    const formKey = () => JSON.stringify([bookField.value, chapterField.value, versesField.value]);
+
+    // The selection on screen, and the form as last filled in by the app.
+    let shownSelection = formKey();
+    let filledForm = formKey();
+
+    function fillForm(selection) {
+      const book = selection?.book_en ?? '';
+      const bookOption = Array.from(document.querySelectorAll('#book-options [data-value]'))
+        .find(option => option.dataset.value === book);
+
+      // Order matters: changing the book or chapter clears the fields after it.
+      bookField.value = book;
+      bookPicker.value = bookOption?.dataset.label ?? '';
+      updateBook();
+      chapterField.value = selection?.chapter ?? '';
+      chapterPicker.value = chapterField.value;
+      updateVerses();
+      versesField.value = selection?.verses ?? '';
+      filledForm = formKey();
+    }
+
+    function showMessage(text, isError = false) {
+      messageLine.textContent = text;
+      messageLine.toggleAttribute('data-error', isError);
+    }
+
+    function renderPanel(name, markup) {
+      const panel = panels[name];
+      const focusedButton = panel.contains(document.activeElement) && document.activeElement.matches('button[id]')
+        ? document.activeElement.id : null;
+      panelHtml[name] = markup;
+      panel.innerHTML = markup;
+      if (name === 'expanded') setupPicker('verse-picker', 'verse-selector', 'verse-options');
+      if (focusedButton) document.getElementById(focusedButton)?.focus({preventScroll: true});
+    }
+
+    function applyState(state) {
+      for (const [name, markup] of Object.entries(state.panels)) {
+        if (panelHtml[name] !== markup) renderPanel(name, markup);
+      }
+      shownSelection = selectionKey(state.selection);
+    }
+
+    // Requests run one at a time, so quick taps on Next all count and an older
+    // response can never overwrite a newer one.
+    let queue = Promise.resolve();
+    function enqueue(task) {
+      queue = queue.then(task);
+      return queue;
+    }
+
+    function sendAction(formData) {
+      const action = formData.get('action');
+      const submittedForm = formKey();
+      return enqueue(async () => {
+        try {
+          const state = await fetchState({method: 'POST', body: formData});
+          applyState(state);
+          // Put a rejected verse choice back to the real one.
+          if (state.error) renderPanel('expanded', state.panels.expanded);
+          showMessage(state.message ?? '', state.error);
+          // Show the saved values, unless something else was typed meanwhile.
+          if (['submit', 'clear'].includes(action) && !state.error && formKey() === submittedForm) {
+            fillForm(state.selection);
+          }
+          return !state.error;
+        } catch (error) {
+          console.error(`Could not send ${action}:`, error);
+          renderPanel('expanded', panelHtml.expanded);
+          showMessage('⚠️ Could not reach the server. Please try again.', true);
+          return false;
+        }
+      });
+    }
+
+    let refreshQueued = false;
+    function refresh() {
+      if (refreshQueued) return;
+      refreshQueued = true;
+      enqueue(async () => {
+        refreshQueued = false;
+        try {
+          const state = await fetchState();
+          const changed = selectionKey(state.selection) !== shownSelection;
+          applyState(state);
+          if (!changed) return;
+          showMessage('');
+          // Leave the form alone while someone is part-way through filling it in.
+          const editing = formKey() !== filledForm || verseForm.querySelector('[aria-expanded="true"]');
+          if (!editing) fillForm(state.selection);
+        } catch (error) {
+          console.error('Could not refresh:', error);
+        }
+      });
+    }
+
+    document.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const formData = new FormData(event.target);
+      formData.set('action', event.submitter?.value ?? 'submit');
+      sendAction(formData);
+    });
+
+    // Choosing a specific verse.
+    document.addEventListener('change', async (event) => {
+      if (event.target.id !== 'verse-selector') return;
+      const option = Array.from(document.querySelectorAll('#verse-options [data-verse]'))
+        .find(item => item.dataset.value === event.target.value);
+      if (!option) return;
+
+      const formData = new FormData();
+      formData.set('action', 'select_verse');
+      formData.set('verse', option.dataset.verse);
+      if (await sendAction(formData)) {
+        const status = document.getElementById('verse-selector-message');
+        if (status) status.textContent = `✓ Selected verse ${option.dataset.verse}`;
+      }
+    });
+
+    // A history tile fills the Select Verse form and saves it.
+    panels.history.addEventListener('click', (event) => {
+      const tile = event.target.closest('[data-history-book]');
+      if (!tile) return;
+      const {historyBook, historyChapter, historyVerses} = tile.dataset;
+      fillForm({book_en: historyBook, chapter: historyChapter, verses: historyVerses});
+      verseForm.requestSubmit(document.getElementById('save-button'));
+    });
 
     const toggleBtn = document.getElementById('theme-toggle');
     const html = document.documentElement;
@@ -576,30 +502,18 @@
       if (mode === 'dark') {
         html.classList.add('dark');
         localStorage.theme = 'dark';
-        toggleBtn.textContent = '☀️';
       } else {
         html.classList.remove('dark');
         localStorage.theme = 'light';
-        toggleBtn.textContent = '🌙';
       }
     }
-
-    toggleBtn.textContent = html.classList.contains('dark') ? '☀️' : '🌙';
 
     toggleBtn.addEventListener('click', () => {
       setTheme(html.classList.contains('dark') ? 'light' : 'dark');
     });
 
     // Every browser viewing the controls receives the same update event.
-    const socketProtocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const socket = new WebSocket(`${socketProtocol}://${window.location.hostname}:{{ websocket_port }}`);
-
-    socket.addEventListener('message', (event) => {
-      // A reload after a POST can replay the previous selection. Always fetch with GET.
-      if (!submitting && JSON.parse(event.data).type === 'selection_updated') {
-        window.location.replace(window.location.href);
-      }
-    });
+    connectLiveUpdates({{ websocket_port }}, refresh);
   </script>
 
 </body>

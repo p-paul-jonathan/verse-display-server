@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Verse Display Server
+Comment=Start the verse control page and projector displays
+Exec=bash -c "cd \\"\\$(dirname \\"\\$1\\")\\" && ./init.sh" bash %k
+Icon=video-display
+Terminal=true
+Categories=AudioVideo;Presentation;

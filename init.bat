@@ -1,43 +1,67 @@
 @echo off
-setlocal enabledelayedexpansion
+rem Starts Verse Display Server, setting it up first if needed.
+rem Double-click this file or init.exe, which runs it.
+setlocal
+title Verse Display Server
+cd /d "%~dp0"
 
-echo 🚀 Setting up and starting Verse Display Server...
+echo Starting Verse Display Server...
 
-:: Check if Python is installed
-where python >nul 2>nul
-if %errorlevel% neq 0 (
-    echo ❌ Python not found. Please install Python 3 first.
-    exit /b 1
-)
+set "VENV_PYTHON=venv\Scripts\python.exe"
 
-:: Create virtual environment if it doesn't exist
-if not exist venv (
-    echo 📦 Creating virtual environment...
-    python -m venv venv
-)
+rem Create the virtual environment if it is missing or no longer works
+"%VENV_PYTHON%" -c "" >nul 2>nul
+if not errorlevel 1 goto dependencies
 
-:: Activate virtual environment
-call venv\Scripts\activate
+set "PYTHON="
+call :try_python py -3
+call :try_python python
+call :try_python python3
+if not defined PYTHON goto no_python
 
-:: Upgrade pip and install dependencies
-echo ⬆️  Installing dependencies...
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+echo First run: creating virtual environment...
+%PYTHON% -m venv --clear venv
+if errorlevel 1 goto failed
 
-:: Ensure tmp directory exists
+:dependencies
+rem Install dependencies only when they change, so later starts work offline
+fc /b requirements.txt venv\installed-requirements.txt >nul 2>nul
+if not errorlevel 1 goto start
+echo Installing dependencies (needs internet)...
+"%VENV_PYTHON%" -m pip install --disable-pip-version-check -r requirements.txt
+if errorlevel 1 goto failed
+copy /y requirements.txt venv\installed-requirements.txt >nul
+
+:start
 if not exist tmp mkdir tmp
-if not exist tmp\.gitkeep type nul > tmp\.gitkeep
-
-:: Set application ports
-if "%PORT%"=="" set PORT=5050
-if "%WEBSOCKET_PORT%"=="" set WEBSOCKET_PORT=5051
+if "%PORT%"=="" set "PORT=5050"
+if "%WEBSOCKET_PORT%"=="" set "WEBSOCKET_PORT=5051"
 
 echo.
-echo ✅ Setup complete!
-echo 🌐 Starting server at http://127.0.0.1:%PORT% (WebSocket: %WEBSOCKET_PORT%) ...
+echo Ready!
+echo Open http://localhost:%PORT% in your browser (WebSocket: %WEBSOCKET_PORT%)
+echo Keep this window open. Press Ctrl+C to stop the server.
 echo.
 
-:: Start Flask and its companion WebSocket server
-python app.py
+rem Start Flask and its companion WebSocket server
+"%VENV_PYTHON%" app.py
+if errorlevel 1 goto failed
+exit /b 0
 
-endlocal
+:try_python
+if defined PYTHON exit /b 0
+%* -c "import sys; sys.exit(sys.version_info < (3, 10))" >nul 2>nul
+if not errorlevel 1 set "PYTHON=%*"
+exit /b 0
+
+:no_python
+echo.
+echo Python 3.10 or newer is required.
+echo Install it from https://www.python.org/downloads/
+echo Tick "Add python.exe to PATH" in the installer, then start this again.
+
+:failed
+echo.
+echo Verse Display Server stopped because of the error above.
+pause
+exit /b 1
