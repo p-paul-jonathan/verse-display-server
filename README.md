@@ -281,6 +281,20 @@ The pages use a prebuilt stylesheet, so running the app does not need Node.js. A
 npx tailwindcss@3.4.17 -i styles/app.css -o static/app.css --minify
 ```
 
+The control page has a neumorphic look: surfaces and text appear raised from, or pressed into, a single background colour. It is built from a few classes defined in `tailwind.config.js`, where the colours and shadows of both themes are listed together:
+
+| Class | Use |
+| --- | --- |
+| `neu-flat` | Panels, messages, and open dropdown menus. |
+| `neu-convex` | Buttons and history tiles. |
+| `neu-concave` | A button while it is held down. |
+| `neu-pressed` | Text fields, the current verse, disabled buttons, and the chosen dropdown option. |
+| `neu-depth-*` | How far a surface stands out or sinks in. Without one, it uses the depth of the surface around it. |
+| `neu-text-embossed` | Raised text. Set once on the page, it covers everything inside. |
+| `neu-focus` | The ring around the focused control. |
+
+The class lists for shared parts, such as buttons and fields, are in `templates/partials/ui.html`. The presentation pages do not use any of these classes.
+
 ### Rebuilding init.exe
 
 `init.exe` only runs the `init.bat` beside it, so changes to `init.bat` need no rebuild. If `launcher/init.c` changes, rebuild it on any system with [Zig](https://pypi.org/project/ziglang/):

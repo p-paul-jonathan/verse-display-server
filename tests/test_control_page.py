@@ -140,7 +140,7 @@ def test_rejected_input_is_shown_as_an_error(control):
     fill(page, "John", "3", "5-3")
     button(page, "Save").click()
     expect(message(page)).to_have_text("⚠️ Invalid verse range: 5-3")
-    expect(message(page)).to_have_css("color", "rgb(248, 0, 0)")
+    expect(message(page)).to_have_css("color", "rgb(200, 0, 0)")
     expect_form(page, "John | यूहन्ना", "3", "5-3")
 
 
@@ -306,6 +306,154 @@ def test_theme_follows_the_device_until_changed(control):
     expect(html).not_to_have_class("dark")
     page.reload()
     expect(html).not_to_have_class("dark")
+
+
+# ---------- Raised and recessed surfaces ----------
+
+THEMES = pytest.mark.parametrize("theme", ["light", "dark"])
+
+# How far an element's shadows reach outwards and inwards, in pixels.
+SHADOW_REACH = r"""
+  element => {
+    const reach = {outer: 0, inner: 0};
+    for (const shadow of getComputedStyle(element).boxShadow.split(/,(?![^(]*\))/)) {
+      const side = shadow.includes('inset') ? 'inner' : 'outer';
+      reach[side] = Math.max(reach[side], parseFloat(shadow.match(/(-?[\d.]+)px/)?.[1] ?? 0));
+    }
+    return reach;
+  }
+"""
+SURFACES = {
+    "raised": "outer > inner",
+    "pushed in": "inner > outer && outer > 0",
+    "recessed": "inner > 0 && outer === 0",
+    "plain": "inner === 0 && outer === 0",
+}
+
+
+def reach(locator):
+    return locator.evaluate(SHADOW_REACH)
+
+
+def expect_surface(locator, surface):
+    """Wait for the element to look this way, as changes are animated."""
+    locator.page.wait_for_function(
+        f"element => {{ const {{outer, inner}} = ({SHADOW_REACH})(element); return {SURFACES[surface]}; }}",
+        arg=locator.element_handle(), timeout=5000)
+
+
+def contrast(first, second):
+    """The WCAG contrast between two rgb() colours."""
+    def luminance(color):
+        parts = [int(part) / 255 for part in re.findall(r"\d+", color)[:3]]
+        red, green, blue = (
+            part / 12.92 if part <= 0.04045 else ((part + 0.055) / 1.055) ** 2.4 for part in parts)
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    darker, lighter = sorted((luminance(first), luminance(second)))
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def style(locator, name):
+    return locator.evaluate("(element, name) => getComputedStyle(element)[name]", name)
+
+
+@THEMES
+def test_buttons_are_raised_and_fields_are_recessed(control, server, theme):
+    server.save("John", "3", "14-18")
+    page = control(color_scheme=theme)
+    for item in (button(page, "Save"), button(page, "Clear"), page.locator("#next-button"), tiles(page).first,
+                 page.locator("#theme-toggle"), page.get_by_role("link", name="View Verse", exact=True)):
+        expect_surface(item, "raised")
+    for selector in ("#book-picker", "#chapter-picker", "#verses", "#verse-picker", "#prev-button"):
+        expect_surface(page.locator(selector), "recessed")
+
+
+@THEMES
+def test_a_button_rises_on_hover_and_sinks_while_held(control, server, theme):
+    server.save("John", "3", "14-18")
+    page = control(color_scheme=theme)
+    save = button(page, "Save")
+    resting = reach(save)["outer"]
+    save.hover()
+    page.wait_for_function(f"([element, resting]) => ({SHADOW_REACH})(element).outer > resting",
+                           arg=[save.element_handle(), resting], timeout=5000)
+    page.mouse.down()
+    expect_surface(save, "pushed in")
+    page.mouse.up()
+    expect_surface(save, "raised")
+
+
+def test_a_button_sinks_once_it_is_disabled(control, server):
+    server.save("John", "3", "14-15")
+    page = control()
+    following = page.locator("#next-button")
+    expect_surface(following, "raised")
+    following.click()
+    expect(following).to_be_disabled()
+    expect_surface(following, "recessed")
+
+
+@THEMES
+def test_dropdown_options_show_which_is_chosen_and_which_is_hovered(control, theme):
+    page = control(color_scheme=theme)
+    page.fill("#book-picker", "john")
+    page.press("#book-picker", "ArrowDown")
+    options = page.locator("#book-options [data-value]:visible")
+    options.nth(2).hover()
+    expect_surface(page.locator("#book-options"), "raised")
+    for index, surface in enumerate(["recessed", "plain", "raised", "plain"]):
+        expect_surface(options.nth(index), surface)
+
+
+@THEMES
+def test_keyboard_focus_is_easy_to_see(control, theme):
+    page = control(color_scheme=theme)
+    background = style(page.locator("body"), "backgroundColor")
+    page.focus("#book-picker")
+    page.keyboard.press("Tab")
+    for item in (button(page, "Save"), button(page, "Clear"), page.locator("#theme-toggle")):
+        expect(item).to_be_focused()
+        assert (style(item, "outlineStyle"), style(item, "outlineWidth")) == ("solid", "2px")
+        assert not style(item, "outlineColor").startswith("rgba"), "the ring is see-through"
+        assert contrast(style(item, "outlineColor"), background) >= 3
+        page.keyboard.press("Tab")
+
+
+@THEMES
+def test_status_colours_are_readable(control, theme):
+    page = control(color_scheme=theme)
+    background = style(page.locator("body"), "backgroundColor")
+    assert contrast(style(button(page, "Clear"), "color"), background) >= 4.5
+    fill(page, "John", "3", "16")
+    for verses, text in (("16", "Saved"), ("5-3", "Invalid")):
+        page.fill("#verses", verses)
+        button(page, "Save").click()
+        expect(message(page)).to_contain_text(text)
+        assert contrast(style(message(page), "color"), background) >= 4.5
+
+
+# The visible elements with text of their own, and whether each has a text shadow.
+TEXT_SHADOWS = """
+  [...document.body.querySelectorAll('*')]
+    .filter(item => item.checkVisibility() && !item.matches('script, style') && (item.matches('input') ||
+      [...item.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.data.trim())))
+    .map(item => [item.outerHTML.slice(0, 120), getComputedStyle(item).textShadow !== 'none'])
+"""
+
+
+@THEMES
+def test_all_text_is_embossed_on_the_control_page_only(control, new_page, server, theme):
+    server.save("John", "3", "14-18")
+    page = control(color_scheme=theme)
+    button(page, "Save").click()
+    expect(message(page)).to_contain_text("Saved")
+    page.click("#book-picker")
+    found = page.evaluate(TEXT_SHADOWS)
+    assert len(found) > 80
+    assert [item for item, embossed in found if not embossed] == []
+    for path in ("/display", "/expanded"):
+        found = new_page(server.url + path, color_scheme=theme).evaluate(TEXT_SHADOWS)
+        assert found and not any(embossed for _, embossed in found)
 
 
 @pytest.mark.parametrize("width, beside", [(1440, True), (1280, True), (1279, False), (1024, False), (375, False)])
