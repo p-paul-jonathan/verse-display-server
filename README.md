@@ -113,10 +113,10 @@ A number above the chapter's last verse is lowered to the last verse.
 
 ### Step through verses
 
-**Expanded View Controls** choose which verse of the selection is on the expanded view:
+Use **Expanded View Controls** on the control page to choose which verse of your saved selection appears in the expanded view. To step through verses, include more than one verse when you save—for example, enter `14-18` to move through verses 14, 15, 16, 17, and 18. The controls only navigate verses in that selection; they do not automatically include the rest of the chapter.
 
-- **Prev** and **Next** move one verse at a time. They are disabled at the first and last verse.
-- **Choose a Specific Verse** jumps straight to a verse.
+- **Prev** and **Next** move one verse at a time. **Prev** is disabled at the first selected verse, and **Next** is disabled at the last. If your selection contains only one verse, both are disabled.
+- **Choose a Specific Verse** jumps to a verse in your selection. Its list contains only the verses you saved.
 
 ### Reuse a recent selection
 
